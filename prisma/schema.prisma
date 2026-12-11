@@ -1,5 +1,5 @@
 // Realise — learning impact POC data model.
-// SQLite for the pilot; switch provider to "postgresql" to move to Postgres later.
+// Postgres (Neon, Netlify DB, Supabase or local). Set DATABASE_URL.
 
 generator client {
   provider = "prisma-client"
@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model User {
@@ -57,7 +57,7 @@ model ApplicationLog {
   evidence       String     @default("")
   selfQuality    Int
   reflection     String     @default("") // what went well, what to do differently
-  otherFactors   String     @default("[]") // JSON array of strings (SQLite has no list type)
+  otherFactors   String     @default("[]") // JSON array of strings
   status         String     @default("pending") // "pending" | "verified" | "returned"
   verifiedLevel  Int?
   managerComment String?

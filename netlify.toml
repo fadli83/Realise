@@ -1,0 +1,6 @@
+[build]
+  # Creates the tables and loads sample data on a brand-new database (skipped when data exists), then builds.
+  command = "npm run db:init && npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"

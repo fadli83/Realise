@@ -6,14 +6,23 @@ Employees log each time they apply a course at work, managers verify the skill l
 
 ## Run it locally
 
-Requires Node 20+.
+Requires Node 20+ and a Postgres database (a free [Neon](https://neon.tech) database works, or local Postgres).
 
 ```bash
-npm run setup     # install, create the SQLite database, load sample data
-npm run dev       # http://localhost:3000
+cp .env.example .env     # then set DATABASE_URL
+npm run setup            # install, create tables, load sample data
+npm run dev              # http://localhost:3000
 ```
 
 Reset the sample data at any time with `npm run db:reset`.
+
+## Deploy to Netlify
+
+1. Create a free Postgres database (Neon: neon.tech, or Netlify DB) and copy its connection string.
+2. In Netlify: **Add new project → Import from Git → Realise**.
+3. Add an environment variable `DATABASE_URL` with that connection string, then deploy.
+
+The first deploy creates the tables and loads the sample data automatically (`netlify.toml`); later deploys never overwrite existing data.
 
 ## Demo flow
 
@@ -36,7 +45,7 @@ Things to try:
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 with SQLite (`prisma/dev.db`). To move to Postgres, change the datasource provider in `prisma/schema.prisma`, swap the driver adapter in `src/lib/db.ts`, and set `DATABASE_URL`.
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 with Postgres (`DATABASE_URL`).
 
 ## Where things are
 

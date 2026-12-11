@@ -1,8 +1,8 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
 const db = new PrismaClient({
-  adapter: new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./prisma/dev.db" }),
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "postgresql://postgres@localhost:5432/realise" }),
 });
 
 const daysAgo = (n: number) => {
@@ -13,6 +13,11 @@ const daysAgo = (n: number) => {
 };
 
 async function main() {
+  // `--if-empty`: used on every deploy; seed only a brand-new database, never wipe real data.
+  if (process.argv.includes("--if-empty") && (await db.user.count()) > 0) {
+    console.log("Database already has data; skipping seed.");
+    return;
+  }
   await db.applicationLog.deleteMany();
   await db.commitment.deleteMany();
   await db.course.deleteMany();

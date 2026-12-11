@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Realise
 
-## Getting Started
+Evidence that training is applied at work, and what it is worth.
 
-First, run the development server:
+Employees log each time they apply a course at work, managers verify the skill level they observed (L1 Applied once → L5 Mastery), and L&D sees verified time saved turned into realised benefit against training cost.
+
+## Run it locally
+
+Requires Node 20+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run setup     # install, create the SQLite database, load sample data
+npm run dev       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Reset the sample data at any time with `npm run db:reset`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo flow
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use **Viewing as** in the header to switch user (Phase 1 has no sign-in).
 
-## Learn More
+| Viewing as | Role | Screens |
+|---|---|---|
+| Alex Morgan, Daniel Okafor, Priya Nair, Sam Chen, Sofia Reyes | Employee | My progress, Log application, Edit & resubmit |
+| Jordan Blake, Maya Lindqvist | Manager | Approvals (own team only) |
+| Lena Hart | L&D admin | L&D insights, CSV export |
 
-To learn more about Next.js, take a look at the following resources:
+Things to try:
+- Alex submits a log → it shows "Awaiting manager".
+- Jordan verifies it at L4 → Alex's ladder and skill % update.
+- Jordan returns Daniel's or Alex's log (a comment is required) → the employee edits and resubmits.
+- Lena changes the hourly rate or training cost → the KPIs update immediately and are saved.
+- Lena exports CSV → every log with status, level, minutes saved and other factors.
+- Sofia has had no log for 7+ days → she sees a nudge.
+- Priya listed prior experience on ≥50% of logs → flagged for discounting.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 with SQLite (`prisma/dev.db`). To move to Postgres, change the datasource provider in `prisma/schema.prisma`, swap the driver adapter in `src/lib/db.ts`, and set `DATABASE_URL`.
 
-## Deploy on Vercel
+## Where things are
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `prisma/schema.prisma`: data model · `prisma/seed.ts`: sample data
+- `src/lib/calc.ts`: all calculations (skill %, minutes saved, benefit, return, projection, prior-experience flag)
+- `src/app/actions.ts`: server actions (submit, resubmit, verify/return, settings) with role checks
+- `src/app/{progress,log,approvals,insights}`: screens · `src/app/api/export`: CSV
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `docs/PROJECT_BRIEF.md` for the full brief and the phase plan.

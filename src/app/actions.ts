@@ -1,0 +1,106 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { OTHER_FACTORS } from "@/lib/constants";
+import { SESSION_COOKIE, homeFor, requireRole } from "@/lib/session";
+
+export type FormState = { error: string | null };
+
+export async function switchUser(userId: string) {
+  const user = await db.user.findUnique({ where: { id: userId } });
+  if (!user) return;
+  (await cookies()).set(SESSION_COOKIE, user.id, { path: "/", sameSite: "lax", httpOnly: true });
+  redirect(homeFor(user.role));
+}
+
+function parseLogForm(fd: FormData) {
+  const description = String(fd.get("description") ?? "").trim();
+  const dateStr = String(fd.get("date") ?? "");
+  const minutesTaken = Number(fd.get("minutesTaken"));
+  const selfQuality = Number(fd.get("selfQuality"));
+  const evidence = String(fd.get("evidence") ?? "").trim();
+  const factors = fd.getAll("otherFactors").map(String).filter((f) => (OTHER_FACTORS as readonly string[]).includes(f));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!description) return { error: "Describe what you did at work." } as const;
+  if (!m) return { error: "Choose the date you applied it." } as const;
+  if (!Number.isInteger(minutesTaken) || minutesTaken < 1 || minutesTaken > 10000)
+    return { error: "Enter the minutes taken as a whole number." } as const;
+  if (!(selfQuality >= 1 && selfQuality <= 5)) return { error: "Choose a quality rating from 1 to 5." } as const;
+  const date = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  if (date.getTime() > Date.now() + 864e5) return { error: "The date cannot be in the future." } as const;
+  return { data: { description, date, minutesTaken, selfQuality, evidence, otherFactors: JSON.stringify(factors) } } as const;
+}
+
+export async function submitLog(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireRole("employee");
+  const commitmentId = String(fd.get("commitmentId") ?? "");
+  const commitment = await db.commitment.findFirst({ where: { id: commitmentId, employeeId: user.id } });
+  if (!commitment) return { error: "Choose one of your learning commitments." };
+  const parsed = parseLogForm(fd);
+  if ("error" in parsed) return { error: parsed.error ?? null };
+  await db.applicationLog.create({ data: { commitmentId, ...parsed.data, status: "pending" } });
+  revalidatePath("/", "layout");
+  redirect("/progress?notice=submitted");
+}
+
+export async function resubmitLog(logId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireRole("employee");
+  const log = await db.applicationLog.findFirst({ where: { id: logId, commitment: { employeeId: user.id } } });
+  if (!log) return { error: "This log was not found." };
+  if (log.status !== "returned") return { error: "Only returned logs can be edited." };
+  const parsed = parseLogForm(fd);
+  if ("error" in parsed) return { error: parsed.error ?? null };
+  await db.applicationLog.update({
+    where: { id: logId },
+    data: { ...parsed.data, status: "pending", verifiedLevel: null, verifiedAt: null, verifiedById: null },
+  });
+  revalidatePath("/", "layout");
+  redirect("/progress?notice=resubmitted");
+}
+
+export async function reviewLog(_: FormState, fd: FormData): Promise<FormState> {
+  const manager = await requireRole("manager");
+  const logId = String(fd.get("logId") ?? "");
+  const decision = String(fd.get("decision") ?? "");
+  const comment = String(fd.get("comment") ?? "").trim();
+  const level = Number(fd.get("level"));
+  const log = await db.applicationLog.findFirst({
+    where: { id: logId, status: "pending", commitment: { employee: { managerId: manager.id } } },
+  });
+  if (!log) return { error: "This log is no longer awaiting your review." };
+  if (decision === "verify") {
+    if (!Number.isInteger(level) || level < 1 || level > 5) return { error: "Choose a skill level from L1 to L5." };
+    await db.applicationLog.update({
+      where: { id: logId },
+      data: { status: "verified", verifiedLevel: level, managerComment: comment || null, verifiedById: manager.id, verifiedAt: new Date() },
+    });
+  } else if (decision === "return") {
+    if (!comment) return { error: "A comment is required when returning a log." };
+    await db.applicationLog.update({
+      where: { id: logId },
+      data: { status: "returned", verifiedLevel: null, managerComment: comment, verifiedById: manager.id, verifiedAt: new Date() },
+    });
+  } else return { error: "Choose Verify or Return." };
+  revalidatePath("/", "layout");
+  redirect(`/approvals?notice=${decision === "verify" ? "verified" : "returned"}`);
+}
+
+export async function updateSettings(input: {
+  costRatePerHour: number;
+  pocTrainingCost: number;
+  currencySymbol: string;
+  expectedAppsPerYear: number;
+}) {
+  await requireRole("admin");
+  const clean = {
+    costRatePerHour: Math.max(0, Number(input.costRatePerHour) || 0),
+    pocTrainingCost: Math.max(0, Number(input.pocTrainingCost) || 0),
+    currencySymbol: String(input.currencySymbol ?? "").slice(0, 4),
+    expectedAppsPerYear: Math.max(0, Math.round(Number(input.expectedAppsPerYear) || 0)),
+  };
+  await db.settings.upsert({ where: { id: 1 }, update: clean, create: { id: 1, ...clean } });
+  revalidatePath("/insights");
+}

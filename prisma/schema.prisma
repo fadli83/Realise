@@ -1,0 +1,76 @@
+// Realise — learning impact POC data model.
+// SQLite for the pilot; switch provider to "postgresql" to move to Postgres later.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  department  String
+  role        String // "employee" | "manager" | "admin"
+  managerId   String?
+  manager     User?        @relation("Team", fields: [managerId], references: [id])
+  reports     User[]       @relation("Team")
+  commitments Commitment[]
+  verified    ApplicationLog[] @relation("VerifiedBy")
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  title       String
+  provider    String
+  hours       Float
+  cost        Float
+  commitments Commitment[]
+}
+
+model Commitment {
+  id                String           @id @default(cuid())
+  employeeId        String
+  employee          User             @relation(fields: [employeeId], references: [id])
+  courseId          String
+  course            Course           @relation(fields: [courseId], references: [id])
+  workOutcome       String
+  baselineMinutes   Int
+  startDate         DateTime
+  endDate           DateTime
+  courseCompletedAt DateTime?
+  quizScore         Int?
+  logs              ApplicationLog[]
+}
+
+model ApplicationLog {
+  id             String     @id @default(cuid())
+  commitmentId   String
+  commitment     Commitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  date           DateTime
+  description    String
+  minutesTaken   Int
+  evidence       String     @default("")
+  selfQuality    Int
+  otherFactors   String     @default("[]") // JSON array of strings (SQLite has no list type)
+  status         String     @default("pending") // "pending" | "verified" | "returned"
+  verifiedLevel  Int?
+  managerComment String?
+  verifiedById   String?
+  verifiedBy     User?      @relation("VerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt     DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Settings {
+  id                  Int    @id @default(1)
+  costRatePerHour     Float  @default(85)
+  pocTrainingCost     Float  @default(7500)
+  currencySymbol      String @default("$")
+  expectedAppsPerYear Int    @default(24)
+}

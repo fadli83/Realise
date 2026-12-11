@@ -15,6 +15,7 @@ export type ReviewItem = {
   baseline: number;
   selfQuality: number;
   evidence: string;
+  reflection: string;
   factors: string[];
   currentLevel: number;
 };
@@ -32,6 +33,9 @@ export function ReviewCard({ item }: { item: ReviewItem }) {
       <p className="text-[13.5px] text-mut tabular-nums">
         {item.course} · {item.minutesTaken} min vs {item.baseline} min baseline ({saved} min saved) · self-rated {item.selfQuality}/5 · evidence: {item.evidence || "—"}
       </p>
+      {item.reflection && (
+        <p className="mt-2 border-l-2 border-teal px-2.5 py-0.5 text-sm"><span className="text-mut">Reflection:</span> {item.reflection}</p>
+      )}
       {item.factors.length > 0 && <p className="mt-1.5 text-[13.5px]">Other factors: {item.factors.join(", ")}</p>}
       <form action={action} className="mt-4 grid gap-3">
         <input type="hidden" name="logId" value={item.id} />

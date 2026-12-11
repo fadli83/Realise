@@ -24,7 +24,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         .map((l) => ({ l, item: {
           id: l.id, employee: c.employee.name, department: c.employee.department, date: fmtDate(l.date),
           description: l.description, course: c.course.title, minutesTaken: l.minutesTaken, baseline: c.baselineMinutes,
-          selfQuality: l.selfQuality, evidence: l.evidence, factors: parseFactors(l.otherFactors), currentLevel: cur,
+          selfQuality: l.selfQuality, evidence: l.evidence, reflection: l.reflection, factors: parseFactors(l.otherFactors), currentLevel: cur,
         } }));
     })
     .sort((a, b) => a.l.date.getTime() - b.l.date.getTime())

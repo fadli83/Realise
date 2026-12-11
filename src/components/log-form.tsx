@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import type { FormState } from "@/app/actions";
 import { OTHER_FACTORS, QUALITY } from "@/lib/constants";
+import { VoiceLanguage, VoiceProvider, VoiceTextarea } from "./voice-input";
 
 type Initial = {
   commitmentId?: string;
@@ -12,6 +13,7 @@ type Initial = {
   minutesTaken?: number;
   evidence?: string;
   selfQuality?: number;
+  reflection?: string;
   otherFactors?: string[];
 };
 
@@ -30,18 +32,17 @@ export function LogForm({
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   return (
+    <VoiceProvider>
     <form action={formAction} className="mt-6 grid max-w-[660px] gap-4">
+      <VoiceLanguage />
       <label className="label">
         Learning commitment
         <select name="commitmentId" id="commitmentId" className="field font-normal" defaultValue={initial.commitmentId} disabled={lockCommitment} required>
           {commitments.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
       </label>
-      <label className="label">
-        What I did at work
-        <textarea name="description" id="description" required defaultValue={initial.description} rows={3}
-          className="field min-h-[88px] resize-y font-normal" placeholder="e.g. Produced three visuals for the quarterly town hall deck" />
-      </label>
+      <VoiceTextarea label="What I did at work" name="description" id="description" required defaultValue={initial.description}
+        placeholder="e.g. Produced three visuals for the quarterly town hall deck" />
       <div className="grid grid-cols-2 gap-3">
         <label className="label">
           Date
@@ -62,6 +63,8 @@ export function LogForm({
           {[1, 2, 3, 4, 5].map((q) => <option key={q} value={q}>{q} · {QUALITY[q]}</option>)}
         </select>
       </label>
+      <VoiceTextarea label="Reflection" name="reflection" id="reflection" defaultValue={initial.reflection}
+        placeholder="What went well? What would you do differently next time? What will you try next?" />
       <fieldset>
         <legend className="mb-1 text-[15px] font-medium">Other factors that may have helped</legend>
         <p className="mb-2 text-[13.5px] text-mut">Be candid. This keeps the training effect from being overstated.</p>
@@ -80,5 +83,6 @@ export function LogForm({
         <Link href="/progress" className="btn-outline">Cancel</Link>
       </div>
     </form>
+    </VoiceProvider>
   );
 }

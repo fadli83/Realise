@@ -34,6 +34,7 @@ export default async function EditLogPage({ params }: PageProps<"/log/[id]/edit"
               minutesTaken: log.minutesTaken,
               evidence: log.evidence,
               selfQuality: log.selfQuality,
+              reflection: log.reflection,
               otherFactors: parseFactors(log.otherFactors),
             }}
             submitLabel="Resubmit for verification"

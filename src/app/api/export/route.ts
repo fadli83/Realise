@@ -17,14 +17,14 @@ export async function GET() {
   });
   const head = [
     "participant", "email", "department", "manager", "course", "work_outcome", "baseline_minutes", "log_date", "description",
-    "minutes_taken", "minutes_saved", "self_quality", "evidence", "other_factors", "status", "verified_level", "skill_percent",
+    "minutes_taken", "minutes_saved", "self_quality", "reflection", "evidence", "other_factors", "status", "verified_level", "skill_percent",
     "manager_comment", "verified_by", "verified_at", "created_at",
   ];
   const body = logs.map((l) => {
     const c = l.commitment, e = c.employee, v = l.status === "verified";
     return [
       e.name, e.email, e.department, e.manager?.name ?? "", c.course.title, c.workOutcome, c.baselineMinutes, toInputDate(l.date), l.description,
-      l.minutesTaken, v ? Math.max(0, c.baselineMinutes - l.minutesTaken) : 0, l.selfQuality, l.evidence, parseFactors(l.otherFactors).join("; "),
+      l.minutesTaken, v ? Math.max(0, c.baselineMinutes - l.minutesTaken) : 0, l.selfQuality, l.reflection, l.evidence, parseFactors(l.otherFactors).join("; "),
       l.status, v ? `L${l.verifiedLevel}` : "", v ? skillPercent(l.verifiedLevel ?? 0) : "", l.managerComment ?? "", l.verifiedBy?.name ?? "",
       l.verifiedAt ? l.verifiedAt.toISOString() : "", l.createdAt.toISOString(),
     ].map(q).join(",");

@@ -42,12 +42,12 @@ async function main() {
   const end = new Date(start);
   end.setDate(end.getDate() + 30);
 
-  type L = [number, string, number, number, string[], "verified" | "pending" | "returned", number | null, string];
+  type L = [number, string, number, number, string[], "verified" | "pending" | "returned", number | null, string, string?];
   const commit = async (employeeId: string, courseId: string, workOutcome: string, baselineMinutes: number, quizScore: number, logs: L[], verifier: string) => {
     const c = await db.commitment.create({
       data: { employeeId, courseId, workOutcome, baselineMinutes, startDate: start, endDate: end, courseCompletedAt: daysAgo(27), quizScore },
     });
-    for (const [ago, description, minutesTaken, selfQuality, factors, status, level, comment] of logs) {
+    for (const [ago, description, minutesTaken, selfQuality, factors, status, level, comment, reflection] of logs) {
       await db.applicationLog.create({
         data: {
           commitmentId: c.id,
@@ -56,6 +56,7 @@ async function main() {
           description,
           minutesTaken,
           selfQuality,
+          reflection: reflection ?? "",
           evidence: "Team shared drive",
           otherFactors: JSON.stringify(factors),
           status,
@@ -69,10 +70,10 @@ async function main() {
   };
 
   await commit(alex.id, img.id, "Produce visuals for internal slides and posters", 180, 86, [
-    [24, "Hero visual for the December newsletter", 70, 3, [], "verified", 1, "Good first attempt"],
-    [17, "Three illustrations for town hall slides", 60, 4, ["Manager support"], "verified", 2, "Used in the final deck"],
-    [9, "Family day event poster", 45, 4, [], "verified", 3, "Done independently"],
-    [2, "Icon set for the intranet", 40, 4, ["New tool or template"], "pending", null, ""],
+    [24, "Hero visual for the December newsletter", 70, 3, [], "verified", 1, "Good first attempt", "Prompts took several tries. Next time I will start from a style reference."],
+    [17, "Three illustrations for town hall slides", 60, 4, ["Manager support"], "verified", 2, "Used in the final deck", "Writing a shot list first saved a lot of rework."],
+    [9, "Family day event poster", 45, 4, [], "verified", 3, "Done independently", "Did it alone this time. I want a reusable template for event posters."],
+    [2, "Icon set for the intranet", 40, 4, ["New tool or template"], "pending", null, "", "Batching all twelve icons in one style kept them consistent."],
   ], jordan.id);
   await commit(daniel.id, img.id, "Monthly safety campaign visuals", 240, 78, [
     [20, '"Stop Work Authority" poster', 150, 3, [], "verified", 1, "Approved by site lead"],
@@ -81,7 +82,7 @@ async function main() {
   ], jordan.id);
   await commit(priya.id, pq.id, "Monthly variance report", 300, 92, [
     [22, "November variance with Power Query", 160, 4, ["Prior experience"], "verified", 2, "Solid"],
-    [12, "Automated merge of four branch files", 90, 4, ["Prior experience"], "verified", 3, "Clear improvement"],
+    [12, "Automated merge of four branch files", 90, 4, ["Prior experience"], "verified", 3, "Clear improvement", "Recorded the query steps so the team can reuse them."],
     [4, "Report refresh without copy-paste", 60, 5, [], "verified", 4, "Consistent and clean"],
   ], maya.id);
   await commit(sam.id, prompt.id, "Weekly incident summary draft", 90, 81, [

@@ -92,6 +92,9 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                 <p className="text-[13.5px] text-mut tabular-nums">
                   {fmtDate(l.date)} · {l.minutesTaken} min vs {c.baselineMinutes} baseline · quality {l.selfQuality}/5
                 </p>
+                {l.reflection && (
+                  <p className="mt-1.5 border-l-2 border-teal px-2.5 py-0.5 text-sm"><span className="text-mut">Reflection:</span> {l.reflection}</p>
+                )}
                 {l.status === "returned" ? (
                   <>
                     <p className="mt-2 border-l-2 border-bad px-2.5 py-1 text-sm"><b>Manager:</b> {l.managerComment}</p>

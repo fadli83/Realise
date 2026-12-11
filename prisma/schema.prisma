@@ -56,6 +56,7 @@ model ApplicationLog {
   minutesTaken   Int
   evidence       String     @default("")
   selfQuality    Int
+  reflection     String     @default("") // what went well, what to do differently
   otherFactors   String     @default("[]") // JSON array of strings (SQLite has no list type)
   status         String     @default("pending") // "pending" | "verified" | "returned"
   verifiedLevel  Int?

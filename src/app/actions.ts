@@ -22,6 +22,7 @@ function parseLogForm(fd: FormData) {
   const minutesTaken = Number(fd.get("minutesTaken"));
   const selfQuality = Number(fd.get("selfQuality"));
   const evidence = String(fd.get("evidence") ?? "").trim();
+  const reflection = String(fd.get("reflection") ?? "").trim().slice(0, 4000);
   const factors = fd.getAll("otherFactors").map(String).filter((f) => (OTHER_FACTORS as readonly string[]).includes(f));
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!description) return { error: "Describe what you did at work." } as const;
@@ -31,7 +32,7 @@ function parseLogForm(fd: FormData) {
   if (!(selfQuality >= 1 && selfQuality <= 5)) return { error: "Choose a quality rating from 1 to 5." } as const;
   const date = new Date(+m[1], +m[2] - 1, +m[3], 12);
   if (date.getTime() > Date.now() + 864e5) return { error: "The date cannot be in the future." } as const;
-  return { data: { description, date, minutesTaken, selfQuality, evidence, otherFactors: JSON.stringify(factors) } } as const;
+  return { data: { description, date, minutesTaken, selfQuality, evidence, reflection, otherFactors: JSON.stringify(factors) } } as const;
 }
 
 export async function submitLog(_: FormState, fd: FormData): Promise<FormState> {

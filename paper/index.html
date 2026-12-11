@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Realise: Project paper</title>
+<style>
+@font-face{font-family:"InterV";src:url("inter.woff2") format("woff2");font-weight:100 900;font-style:normal}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#1b2238;--mut:#5f677d;--rule:#e5e7f1;--v:#6d38e8;--vd:#5524c4;--soft:#f0ebff;--grad:linear-gradient(120deg,#b32ad6 0%,#6d38e8 48%,#2a62ea 100%);--ok:#0f7b4f;--okb:#e4f6ee;--pl:#8a5300;--plb:#fdf3e2;--bad:#b3261e}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font-family:"InterV",Inter,Arial,sans-serif;color:var(--ink);font-size:10.3pt;line-height:1.5}
+.page{width:210mm;height:297mm;padding:17mm 17mm 16mm;position:relative;page-break-after:always;overflow:hidden;background:#fff}
+.page:last-child{page-break-after:auto}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.12}
+h2{font-size:21pt;font-weight:800;margin-bottom:3mm}
+h3{font-size:12pt;font-weight:700;margin:0 0 1.5mm}
+p{margin:0 0 2.6mm}
+.eyebrow{font-size:8pt;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--v);margin-bottom:2.5mm}
+.lead{font-size:11.6pt;color:#2d3550;line-height:1.5}
+.g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.foot{position:absolute;left:17mm;right:17mm;bottom:9mm;display:flex;justify-content:space-between;font-size:7.6pt;color:var(--mut);border-top:1px solid var(--rule);padding-top:2.5mm}
+.hdr{display:flex;align-items:center;gap:2.5mm;margin-bottom:9mm}.hdr img{width:7mm;height:7mm}.hdr b{font-size:9pt;letter-spacing:.07em;font-weight:800}
+.card{border:1px solid var(--rule);border-radius:4mm;padding:4.5mm 5mm;background:#fff;box-shadow:0 2mm 6mm -3mm rgba(70,40,160,.25)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+.badge{display:inline-block;font-size:7.2pt;font-weight:700;padding:.6mm 2.3mm;border-radius:99px;letter-spacing:.02em;white-space:nowrap}
+.b-ok{background:var(--okb);color:var(--ok)}.b-pl{background:var(--plb);color:var(--pl)}
+table{border-collapse:collapse;width:100%;font-size:9pt}
+th{font-size:7.8pt;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:left;padding:1.8mm 2.2mm;border-bottom:1.5px solid var(--v)}
+td{padding:2.2mm;border-bottom:1px solid var(--rule);vertical-align:top}
+ul{margin:0 0 2.6mm;padding-left:4.6mm}li{margin:0 0 1.2mm}
+.note{font-size:8.3pt;color:var(--mut)}
+.banner{background:var(--plb);border:1px solid #f0d9ab;color:var(--pl);border-radius:3mm;padding:2.4mm 4mm;font-size:8.6pt;font-weight:600;margin-bottom:4mm}
+.phone{border-radius:6mm;border:1.2mm solid #14172b;overflow:hidden;box-shadow:0 4mm 10mm -4mm rgba(40,20,120,.45);background:#fff}
+.phone img{display:block;width:100%}
+.shot{border-radius:3mm;border:1px solid var(--rule);overflow:hidden;box-shadow:0 3mm 8mm -4mm rgba(40,20,120,.35)}.shot img{display:block;width:100%}
+.cap{font-size:8pt;color:var(--mut);margin-top:1.8mm;text-align:center}
+.num{font-size:21pt;font-weight:800;line-height:1;letter-spacing:-.02em}
+.kpi{border-top:2px solid var(--v);padding-top:2mm}.kpi small{display:block;color:var(--mut);font-size:8pt}
+.step{display:flex;gap:3mm;align-items:flex-start;margin-bottom:3mm}.step i{flex:none;width:7mm;height:7mm;border-radius:50%;background:var(--grad);color:#fff;font-style:normal;font-weight:800;font-size:9pt;display:grid;place-items:center}
+.flow{display:flex;align-items:stretch;gap:2mm}.flow .card{flex:1;padding:3.5mm 4mm}.flow .ar{align-self:center;color:var(--v);font-weight:800;font-size:14pt}
+.bem td{width:33%;font-size:8.6pt}.bem .hd{background:var(--soft);font-weight:700;color:var(--vd)}
+.hl{background:var(--soft);border-left:1.2mm solid var(--v);border-radius:0 3mm 3mm 0;padding:3mm 4.5mm;margin:3mm 0}
+.cover{padding:0;background:#fff}
+.cover .band{height:150mm;background:var(--grad);position:relative;overflow:hidden;color:#fff;padding:20mm 20mm}
+.cover .band:before{content:"";position:absolute;width:150mm;height:150mm;border-radius:50%;background:rgba(255,255,255,.11);right:-45mm;top:-55mm}
+.cover .band:after{content:"";position:absolute;width:80mm;height:80mm;border-radius:50%;background:rgba(255,255,255,.08);left:55mm;bottom:-40mm}
+.cover .band>*{position:relative}
+.cover .brand{display:flex;align-items:center;gap:4mm;background:#fff;color:var(--ink);width:max-content;padding:3mm 6mm 3mm 4mm;border-radius:99px;font-weight:800;letter-spacing:.07em;font-size:12pt}
+.cover .brand img{width:11mm;height:11mm}
+.cover h1{font-size:38pt;font-weight:800;margin:30mm 0 5mm;line-height:1.05;letter-spacing:-.03em}
+.cover .sub{font-size:14pt;opacity:.92;max-width:140mm;line-height:1.4}
+.cover .meta{padding:14mm 20mm;display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
+.cover .meta b{display:block;font-size:8pt;letter-spacing:.14em;text-transform:uppercase;color:var(--v);margin-bottom:1.5mm}
+.cover .meta span{font-size:10.5pt}
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="page cover">
+  <div class="band">
+    <div class="brand"><img src="logo.png" alt="">REALISE</div>
+    <h1>Proving that training<br>changes behaviour<br>and delivers value</h1>
+    <div class="sub">Project paper for senior leadership: the problem, the solution, what is already built, and the decisions we are asking for.</div>
+  </div>
+  <div class="meta">
+    <div><b>Prepared for</b><span>Senior leadership</span></div>
+    <div><b>Prepared by</b><span>Learning &amp; Development</span></div>
+    <div><b>Status</b><span>Draft for review<br>December 2026</span></div>
+  </div>
+  <div class="foot" style="left:20mm;right:20mm"><span>Realise · Project paper</span><span>Confidential draft</span></div>
+</section>
+
+<!-- 2 EXEC SUMMARY -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Executive summary</div>
+  <h2>Training is easy to count. Impact is not. Realise closes that gap.</h2>
+  <p class="lead">We spend on training, and we can report who attended and who finished. What we cannot yet show is whether people use what they learned at work, how well, and what it is worth. Realise is a lightweight app that collects that evidence from the people closest to the work and turns it into numbers leadership can trust.</p>
+
+  <div class="grid3" style="margin:5mm 0">
+    <div class="card"><h3>Employees</h3><p class="note" style="margin:0">Record in a minute what they applied at work, by typing or by speaking.</p></div>
+    <div class="card"><h3>Managers</h3><p class="note" style="margin:0">Confirm the work was real and good, in one tap, or send it back with a reason.</p></div>
+    <div class="card"><h3>Learning &amp; Development</h3><p class="note" style="margin:0">See verified results, hours recovered, value and return, per person and overall.</p></div>
+  </div>
+
+  <h3>What exists today</h3>
+  <p>A working prototype covering all three roles, with the calculation of time recovered, value and return, plus an admin area to set up people, courses and assumptions. It runs on phones and laptops, in day and night mode, with voice input in English and Bahasa Melayu.</p>
+  <h3>What we want to add next</h3>
+  <p>A behaviour framework for non-technical functional and leadership modules aimed at new executives (for example presentation storytelling and Power BI dashboards): defined, observable behaviours per module, manager confirmation against a four-level scale, a Gilbert diagnosis when a behaviour is not applied, and dollar value per project following the Kirkpatrick-Phillips levels.</p>
+
+  <div class="hl">
+    <h3 style="color:var(--vd)">The decision we are asking for</h3>
+    <p style="margin:0">Approve a time-boxed pilot with one cohort of new executives and two modules, with a named sponsor, manager participation, an IT review of sign-in and hosting, and Finance agreement on how value is measured. Details and proposed success measures are on pages 8 and 9.</p>
+  </div>
+  <p class="note">Important: all figures shown in this paper come from illustrative sample data used to demonstrate the product. They are not results from real employees.</p>
+  <div class="foot"><span>Realise · Project paper</span><span>2</span></div>
+</section>
+
+<!-- 3 PROBLEM -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">The problem</div>
+  <h2>Completion is not capability, and capability is not value</h2>
+  <p class="lead">Most programmes stop measuring where it gets interesting. Attendance and course scores show learning happened. They do not show behaviour changed, or that the business gained anything.</p>
+
+  <div class="grid2" style="margin:5mm 0">
+    <div class="card"><h3>What we can usually show</h3><ul><li>Who enrolled and who completed</li><li>Quiz scores and satisfaction ratings</li><li>Spend per head</li></ul></div>
+    <div class="card"><h3>What leadership asks</h3><ul><li>Are people using it on real work?</li><li>How well, and who is stuck?</li><li>What is that worth, in dollars?</li></ul></div>
+  </div>
+
+  <h3>Why the gap persists</h3>
+  <table>
+    <tr><th style="width:34%">Barrier</th><th>What it looks like</th></tr>
+    <tr><td><b>No agreed behaviours</b></td><td>"Good presentations" or "better dashboards" are not defined, so managers cannot confirm them consistently.</td></tr>
+    <tr><td><b>Evidence lives with managers</b></td><td>Managers see the change, but there is no simple way to capture and confirm it.</td></tr>
+    <tr><td><b>Value is hard to attribute</b></td><td>Results also depend on workload, tools, incentives and prior experience, so claims lack credibility.</td></tr>
+    <tr><td><b>Reporting is manual</b></td><td>Surveys and spreadsheets arrive late, and few people complete them.</td></tr>
+  </table>
+
+  <h3 style="margin-top:5mm">What good looks like</h3>
+  <div class="grid3">
+    <div class="card"><h3 class="g">See it</h3><p class="note" style="margin:0">Behaviour is observable, defined in advance, and recorded against real work.</p></div>
+    <div class="card"><h3 class="g">Confirm it</h3><p class="note" style="margin:0">A manager verifies it. Only verified evidence counts toward results.</p></div>
+    <div class="card"><h3 class="g">Value it</h3><p class="note" style="margin:0">Benefit is quantified in dollars with transparent, conservative assumptions.</p></div>
+  </div>
+  <div class="foot"><span>Realise · Project paper</span><span>3</span></div>
+</section>
+
+<!-- 4 HOW IT WORKS -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">The solution</div>
+  <h2>One evidence trail across three roles</h2>
+  <div class="flow" style="margin:3mm 0 5mm">
+    <div class="card"><h3>1 · Employee</h3><p class="note" style="margin:0">Logs what they did, how long it took, and what they learned. Can dictate instead of typing.</p></div><div class="ar">→</div>
+    <div class="card"><h3>2 · Manager</h3><p class="note" style="margin:0">Reviews the evidence and approves with a rating, or returns it with a reason.</p></div><div class="ar">→</div>
+    <div class="card"><h3>3 · L&amp;D</h3><p class="note" style="margin:0">Sees verified skill level, hours recovered, value and return, live.</p></div>
+  </div>
+
+  <div class="grid3" style="align-items:start">
+    <div><div class="phone"><img src="img/emp_home.png" alt=""></div><div class="cap"><b>Employee home</b><br>Skill step, progress and one clear action</div></div>
+    <div><div class="phone"><img src="img/emp_add.png" alt=""></div><div class="cap"><b>Add what I did</b><br>Plain language, with a Speak button</div></div>
+    <div><div class="phone"><img src="img/mgr_review.png" alt=""></div><div class="cap"><b>Manager review</b><br>Evidence, time claimed, one-tap decision</div></div>
+  </div>
+
+  <div class="grid2" style="margin-top:5mm">
+    <div>
+      <h3>Designed for people who are not technical</h3>
+      <ul><li>Plain wording throughout, large buttons, phone-first layout</li><li>Voice input for the activity and the reflection, in English and Bahasa Melayu</li><li>Day mode by default, with a night mode switch</li></ul>
+    </div>
+    <div>
+      <h3>Designed for credibility</h3>
+      <ul><li>Nothing counts until a manager approves it</li><li>Returned work must carry a written reason</li><li>Prior experience and other factors are declared, and flagged to L&amp;D</li></ul>
+    </div>
+  </div>
+  <div class="foot"><span>Realise · Project paper</span><span>4</span></div>
+</section>
+
+<!-- 5 MANAGEMENT VIEW -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">The management view</div>
+  <h2>A live dashboard of verified results</h2>
+  <div class="banner">Illustrative sample data: 5 participants, 3 courses, 10 verified applications, day 26 of a 30-day window. Not real results.</div>
+
+  <div class="shot"><img src="img/admin_top.png" alt=""></div>
+  <div class="cap">Admin dashboard: realised benefit, cost, return, cost recovered, and the projection</div>
+
+  <div class="grid2" style="margin-top:5mm;align-items:start">
+    <div>
+      <h3>How to read the sample</h3>
+      <p>The pilot has so far realised <b>$1,778</b> of verified benefit against a <b>$7,500</b> training cost, so the return to date is <b>-76%</b>. That is normal early in a window: value builds as people repeat the new behaviour.</p>
+      <p>If this cohort sustained its current pace for a year, the model projects about <b>$21,335</b> per year. We label that an estimate, not a result.</p>
+    </div>
+    <div>
+      <h3>How the numbers are calculated</h3>
+      <ul>
+        <li><b>Benefit</b> = verified time saved per application × hourly cost</li>
+        <li><b>Return</b> = (benefit − training cost) ÷ training cost</li>
+        <li>Only manager-verified applications count</li>
+        <li>Assumptions (hourly cost, training cost, applications per year) are set by L&amp;D and shown on screen</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Realise · Project paper</span><span>5</span></div>
+</section>
+
+<!-- 6 FRAMEWORK -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Measurement framework</div>
+  <h2>Built on Kirkpatrick-Phillips and Gilbert</h2>
+  <p class="lead">Two established models give the evidence structure. Kirkpatrick-Phillips says what to measure. Gilbert says why a behaviour is, or is not, showing up.</p>
+
+  <h3 style="margin-top:3mm">Kirkpatrick-Phillips: five levels of evidence</h3>
+  <table>
+    <tr><th style="width:17%">Level</th><th>What Realise captures</th><th style="width:15%">Status</th></tr>
+    <tr><td><b>1 · Reaction</b></td><td>A quick rating after the module</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td><b>2 · Learning</b></td><td>Course completion and score recorded today. Before and after self-check to follow</td><td><span class="badge b-ok">Built</span> <span class="badge b-pl">+ Planned</span></td></tr>
+    <tr><td><b>3 · Behaviour</b></td><td>Manager-verified use at work on a five-step skill ladder today. Prescribed behaviours with a four-level scale to follow</td><td><span class="badge b-ok">Built</span> <span class="badge b-pl">+ Planned</span></td></tr>
+    <tr><td><b>4 · Results</b></td><td>Verified time saved per application today. Project outcomes in dollars to follow</td><td><span class="badge b-ok">Built</span> <span class="badge b-pl">+ Planned</span></td></tr>
+    <tr><td><b>5 · ROI</b></td><td>Return on training cost today, with a prior-experience flag. Phillips attribution and confidence adjustments to follow</td><td><span class="badge b-ok">Built</span> <span class="badge b-pl">+ Planned</span></td></tr>
+  </table>
+
+  <h3 style="margin-top:6mm">Gilbert behaviour engineering model: why is the behaviour missing?</h3>
+  <p class="note">When a manager marks a behaviour as "not yet", Realise will ask for the most likely reason from six simple choices. This separates training problems from workplace problems, so we fix the right thing.</p>
+  <table class="bem">
+    <tr><td class="hd"></td><td class="hd">Information</td><td class="hd">Resources</td><td class="hd">Incentives</td></tr>
+    <tr><td class="hd">Workplace</td><td>Clear expectations and feedback</td><td>Tools, time and materials</td><td>Recognition and consequences</td></tr>
+    <tr><td class="hd"></td><td class="hd">Knowledge</td><td class="hd">Capacity</td><td class="hd">Motives</td></tr>
+    <tr><td class="hd">Person</td><td>Skills and understanding <b>(training fixes this)</b></td><td>Ability and readiness</td><td>Willingness to do it</td></tr>
+  </table>
+  <div class="hl"><b>Why it matters to leadership:</b> only one of the six reasons is solved by more training. The rest are management and environment decisions. Showing that clearly protects the training budget and points investment where it will work.</div>
+  <div class="foot"><span>Realise · Project paper</span><span>6</span></div>
+</section>
+
+<!-- 7 EXEC MODULES -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Next build · planned</div>
+  <h2>Behaviour and value for new-executive modules</h2>
+  <p class="lead">The target audience is new executives taking non-technical functional and leadership modules, typically delivered as presentations or Power BI dashboards. Whatever a module teaches should show up in the app as behaviours a manager can see and confirm.</p>
+
+  <div class="grid2" style="margin:4mm 0">
+    <div class="card">
+      <h3>Example: Presentation storytelling</h3>
+      <ul style="margin:0">
+        <li>Opens with the decision needed</li>
+        <li>One message per slide, headline states the takeaway</li>
+        <li>Uses a chart instead of a table where it helps</li>
+        <li>Finishes on time</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Example: Power BI dashboards</h3>
+      <ul style="margin:0">
+        <li>Answers one named business question</li>
+        <li>Refreshes automatically</li>
+        <li>Stakeholders use it without help</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Draft behaviours to be reviewed with module owners and the business. There is no existing behaviour metric to inherit, so we start with these and refine them in the pilot.</p>
+
+  <h3 style="margin-top:3mm">Manager confirms each behaviour on a four-level scale</h3>
+  <table>
+    <tr><th style="width:20%">Level</th><th>Meaning</th></tr>
+    <tr><td><b>Not yet</b></td><td>Not observed. The manager chooses a Gilbert reason.</td></tr>
+    <tr><td><b>Beginning</b></td><td>Applied once or with help.</td></tr>
+    <tr><td><b>Consistent</b></td><td>Applied independently on several projects (for example three, on different projects).</td></tr>
+    <tr><td><b>Role model</b></td><td>Applied well, and helps others do it.</td></tr>
+  </table>
+
+  <h3 style="margin-top:5mm">Putting a dollar value on it</h3>
+  <p>For each confirmed application, the employee estimates the value (time saved at an hourly cost, rework or cost avoided, or revenue influenced). The manager confirms or corrects it. Then two Phillips adjustments keep the figure conservative.</p>
+  <div class="card">
+    <p class="note" style="margin:0 0 2mm"><b>Worked example, hypothetical numbers for illustration</b></p>
+    <table>
+      <tr><td>Estimated project benefit (40 h saved at $85 = $3,400, plus $600 rework avoided)</td><td style="text-align:right"><b>$4,000</b></td></tr>
+      <tr><td>Share attributable to the training (manager-confirmed)</td><td style="text-align:right">× 60%</td></tr>
+      <tr><td>Confidence in the estimate</td><td style="text-align:right">× 80%</td></tr>
+      <tr><td><b>Value counted</b></td><td style="text-align:right"><b>$1,920</b></td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Realise · Project paper</span><span>7</span></div>
+</section>
+
+<!-- 8 ROADMAP / PILOT -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Roadmap and pilot</div>
+  <h2>A staged path from prototype to proof</h2>
+
+  <table>
+    <tr><th style="width:21%">Phase</th><th>Scope</th><th style="width:15%">Status</th></tr>
+    <tr><td><b>1 · Prototype</b></td><td>Employee, manager and admin flows; time, value and return; voice input; day and night mode; admin setup; data export</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td><b>2 · Behaviour framework</b></td><td>Behaviours per module, four-level manager scale, Gilbert reason on "not yet", behaviour view on the dashboard</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td><b>3 · Dollar value</b></td><td>Project value per application, manager confirmation, attribution and confidence, Level 1 to 5 reporting</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td><b>4 · Production readiness</b></td><td>Company sign-in (SSO), access control, hosting and data review, Power BI export, Bahasa Melayu interface</td><td><span class="badge b-pl">Planned</span></td></tr>
+  </table>
+  <p class="note" style="margin-top:2mm">Phase order and duration are indicative and depend on the decisions on the next page.</p>
+
+  <h3 style="margin-top:5mm">Proposed pilot</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>Scope</h3>
+      <ul style="margin:0"><li>One cohort of new executives (10 to 20 people)</li><li>Two modules, for example presentation storytelling and Power BI dashboards</li><li>8 to 12 weeks of application after training</li><li>Their line managers as verifiers</li></ul>
+    </div>
+    <div class="card">
+      <h3>Proposed success measures</h3>
+      <ul style="margin:0"><li>Most participants log at least three applications</li><li>Most logs are reviewed by managers within five working days</li><li>A clear share of behaviours reach "Consistent"</li><li>Finance accepts the value method and the reported figure</li></ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:2mm">Targets are proposals to be agreed with the sponsor, not commitments.</p>
+
+  <h3 style="margin-top:5mm">What we need from leadership</h3>
+  <table>
+    <tr><th style="width:24%">Who</th><th>Contribution</th></tr>
+    <tr><td><b>Executive sponsor</b></td><td>Confirms scope, cohort and modules, and removes blockers</td></tr>
+    <tr><td><b>Line managers</b></td><td>About five minutes per application to confirm or return it</td></tr>
+    <tr><td><b>Finance</b></td><td>Agrees the hourly cost rate and how value and attribution are counted</td></tr>
+    <tr><td><b>IT and security</b></td><td>Reviews hosting and enables company sign-in before real data is used</td></tr>
+    <tr><td><b>Module owners</b></td><td>Review and approve the behaviours for each module</td></tr>
+  </table>
+  <div class="foot"><span>Realise · Project paper</span><span>8</span></div>
+</section>
+
+<!-- 9 RISKS & DECISIONS -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Risks and decisions</div>
+  <h2>What could go wrong, and what we need to decide</h2>
+
+  <table>
+    <tr><th style="width:23%">Risk</th><th>Control</th></tr>
+    <tr><td><b>No sign-in yet</b></td><td>The prototype lets anyone with the link choose a role, including admin. It must not hold real employee data until company sign-in and access control are in place. This is a gate for the pilot.</td></tr>
+    <tr><td><b>Self-reported evidence</b></td><td>Manager verification, an evidence field, written reasons for returns, and sample checks by L&amp;D.</td></tr>
+    <tr><td><b>Attribution of results</b></td><td>Declared "other factors", a prior-experience flag, and Phillips attribution and confidence on every dollar figure.</td></tr>
+    <tr><td><b>Manager workload</b></td><td>One-tap decisions, a short review list, and reminders for stalled items.</td></tr>
+    <tr><td><b>Voice and privacy</b></td><td>Dictation uses the browser's speech service, so audio is processed by the browser vendor. Realise stores the resulting text only. Staff are told this, and dictation is optional.</td></tr>
+    <tr><td><b>Early results look weak</b></td><td>Return is negative until value accumulates. Leadership should read the trend and the projection, not a single early figure.</td></tr>
+    <tr><td><b>Data hosting</b></td><td>Cloud hosting and database location to be confirmed with IT against company policy before the pilot.</td></tr>
+  </table>
+
+  <h3 style="margin-top:6mm">Decisions requested</h3>
+  <div class="step"><i>1</i><div><b>Approve the pilot</b> with the proposed scope, sponsor and timing, subject to the gates below.</div></div>
+  <div class="step"><i>2</i><div><b>Nominate</b> an executive sponsor, a cohort of new executives, and their managers.</div></div>
+  <div class="step"><i>3</i><div><b>Authorise IT review</b> of hosting and company sign-in, to be completed before real data is entered.</div></div>
+  <div class="step"><i>4</i><div><b>Agree the value method with Finance</b>: hourly cost rate, attribution and confidence, and how results are reported.</div></div>
+  <div class="step"><i>5</i><div><b>Confirm the cost envelope.</b> The prototype runs on entry-level hosting. Production costs for hosting, sign-in and support are to be confirmed with IT and Finance.</div></div>
+
+  <div class="hl"><b>Bottom line:</b> Realise turns "the training went well" into verified behaviour and a defensible dollar figure, with little effort from staff and managers. The prototype already works. The pilot tests whether the behaviour and value layers hold up in real use.</div>
+  <div class="foot"><span>Realise · Project paper</span><span>9</span></div>
+</section>
+
+<!-- 10 APPENDIX -->
+<section class="page">
+  <div class="hdr"><img src="logo.png" alt=""><b>REALISE</b></div>
+  <div class="eyebrow">Appendix</div>
+  <h2>Feature status and glossary</h2>
+  <table>
+    <tr><th style="width:36%">Capability</th><th>Detail</th><th style="width:14%">Status</th></tr>
+    <tr><td>Employee log</td><td>Activity, minutes, date, outcome rating, evidence, reflection, other factors</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Voice input</td><td>Dictation for activity and reflection, English and Bahasa Melayu (browser dependent)</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Manager review</td><td>Approve with a skill step, or return with a required reason; employee can fix and resend</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Skill ladder</td><td>Five steps from "Tried once" to "Teaches others", from verified work only</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Admin dashboard</td><td>Benefit, cost, return, cost recovered, projection, alerts, sortable participant table</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Reports and assumptions</td><td>Skill by participant, other factors, editable cost and rate assumptions, CSV export</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Setup</td><td>Add people, courses and commitments without technical skill</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Day and night mode, phone layout</td><td>Day by default, one-tap switch, mobile-first</td><td><span class="badge b-ok">Built</span></td></tr>
+    <tr><td>Behaviours per module, four-level scale</td><td>Defined with module owners, confirmed by managers</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td>Gilbert reason on "not yet"</td><td>Six-choice diagnosis feeding a dashboard view</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td>Project value in dollars</td><td>Employee estimate, manager confirmation, attribution and confidence</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td>Level 1 reaction rating</td><td>Quick rating after the module</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td>Company sign-in, access control</td><td>SSO and role-based access</td><td><span class="badge b-pl">Planned</span></td></tr>
+    <tr><td>Power BI export, Bahasa Melayu interface</td><td>Reporting feed and full language option</td><td><span class="badge b-pl">Planned</span></td></tr>
+  </table>
+
+  <h3 style="margin-top:6mm">Glossary</h3>
+  <table>
+    <tr><td style="width:30%"><b>Kirkpatrick-Phillips</b></td><td>Five levels of training evaluation: reaction, learning, behaviour, results, and return on investment (added by Phillips).</td></tr>
+    <tr><td><b>Gilbert model</b></td><td>Behaviour engineering model that explains performance through six factors: information, resources, incentives, knowledge, capacity, motives.</td></tr>
+    <tr><td><b>Attribution (isolation)</b></td><td>The share of a result that can fairly be credited to the training rather than other causes.</td></tr>
+    <tr><td><b>Verified application</b></td><td>A logged use of the skill at work that a manager has approved. Only these count in results.</td></tr>
+  </table>
+  <p class="note" style="margin-top:4mm">Sample figures in this paper were produced from the demonstration dataset (5 participants, 3 courses) with an assumed hourly cost of $85, a training cost of $7,500 and 24 applications per person per year.</p>
+  <div class="foot"><span>Realise · Project paper</span><span>10</span></div>
+</section>
+</body></html>

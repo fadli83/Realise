@@ -23,7 +23,7 @@ Use **Viewing as** in the header to switch user (Phase 1 has no sign-in).
 |---|---|---|
 | Alex Morgan, Daniel Okafor, Priya Nair, Sam Chen, Sofia Reyes | Employee | My progress, Log application, Edit & resubmit |
 | Jordan Blake, Maya Lindqvist | Manager | Approvals (own team only) |
-| Lena Hart | L&D admin | L&D insights, CSV export |
+| Lena Hart | L&D admin | Admin panel (ROI per participant), L&D insights, CSV export |
 
 Things to try:
 - Alex submits a log → it shows "Awaiting manager".

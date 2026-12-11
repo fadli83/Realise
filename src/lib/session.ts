@@ -20,4 +20,4 @@ export async function requireRole(...roles: Role[]) {
 }
 
 export const homeFor = (role: string) =>
-  role === "manager" ? "/approvals" : role === "admin" ? "/insights" : "/progress";
+  role === "manager" ? "/approvals" : role === "admin" ? "/admin" : "/progress";

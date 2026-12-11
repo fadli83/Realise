@@ -23,7 +23,10 @@ const TABS = {
     { href: "/log/new", label: "Log application" },
   ],
   manager: [{ href: "/approvals", label: "Approvals" }],
-  admin: [{ href: "/insights", label: "L&D insights" }],
+  admin: [
+    { href: "/admin", label: "Admin panel" },
+    { href: "/insights", label: "L&D insights" },
+  ],
 } as const;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

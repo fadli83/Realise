@@ -60,3 +60,17 @@ input, select, textarea, button { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Admin panel: black, gold, red. Gold carries value recovered; red marks cost, loss and risk. */
+.noir {
+  --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --card: #121110;
+  --teal: #c9a54c; --teal-deep: #e6c97a; --teal-soft: #1d1a15; --on-teal: #0a0a0b;
+  --gold: #c9a54c; --gold-light: #e6c97a; --gold-deep: #8a6f2c; --red: #d2342c; --red-light: #ff6a5f;
+  color-scheme: dark;
+  background: radial-gradient(1200px 500px at 85% -10%, #1d1810 0, transparent 60%), #0a0a0b;
+  color: var(--ink);
+}
+body:has(.noir) { background: #0a0a0b; }
+body:has(.noir) header { --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --teal: #c9a54c; --teal-deep: #e6c97a; color-scheme: dark; }
+body:has(.noir) footer { color: #9b958b; }
+.noir svg text { font: 13px var(--font-inter), sans-serif; fill: var(--mut); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }

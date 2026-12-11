@@ -80,7 +80,8 @@ L&D dashboard
 2. **Log application** (form): fields from section 5, including a reflection (what went well, what to do differently); title "I used what I learned". Voice input: a mic button beside "What I did" and "Reflection" for dictation in Bahasa Melayu or English (browser speech recognition; Chrome, Edge, Safari).
 3. **Approvals** (manager queue): pending logs for the manager's own team only; level defaults to current + 1; comment; Verify / Return.
 4. **L&D insights**: KPI row (average skill, verified applications, realised benefit, return on training cost), per-participant level bars, other-factor counts, detail table, editable assumptions, projection, CSV export.
-5. **Admin setup**: create, edit and delete users, courses and commitments (Phase 2).
+5. **Admin panel** (black, gold and red): how much of the training cost has been recovered, KPIs (realised benefit, cost, return, % recovered, annual projection), cumulative benefit against cost with pace to day 30, cost recovered per participant against a break-even line, a needs-attention list (inactive 7+ days, prior-experience flag, returned logs, pending verifications), and a searchable, sortable participant table with ROI, status and expandable history.
+6. **Admin setup**: create, edit and delete users, courses and commitments (Phase 2).
 
 Reminder: if an employee has logged nothing for 7 days during the window, show a nudge on their home screen (email/Teams notification is Phase 2).
 

@@ -52,7 +52,7 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
         ].map(([k, v], i) => (
           <div key={k} className={`py-3.5 pr-4 ${i % 2 ? "border-l border-rule pl-4" : ""} ${i === 2 ? "md:border-l md:pl-4" : ""} ${i >= 2 ? "border-t border-rule md:border-t-0" : ""}`}>
             <span className="text-[13.5px] text-mut">{k}</span>
-            <strong className="mt-1 block whitespace-nowrap font-serif text-[clamp(28px,4vw,40px)] font-normal leading-tight tabular-nums">{v}</strong>
+            <strong className="mt-1 block whitespace-nowrap text-[clamp(28px,4vw,40px)] font-bold leading-tight tabular-nums">{v}</strong>
           </div>
         ))}
       </div>
@@ -104,7 +104,7 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
           </p>
           <div className="mt-4 border-t border-dashed border-rule pt-3.5">
             <span className="text-[13.5px] text-mut">Annualised projection, not realised</span>
-            <strong className="block whitespace-nowrap font-serif text-[28px] font-normal tabular-nums">{money(T.annualProjection, cur)} / year</strong>
+            <strong className="block whitespace-nowrap text-[28px] font-bold tabular-nums">{money(T.annualProjection, cur)} / year</strong>
             <p className="mt-1 text-[13.5px] text-mut">
               {money(T.benefitPerApp, cur)} per verified application × {s.expectedAppsPerYear} applications × {rows.length} participants. An estimate for budgeting.
             </p>

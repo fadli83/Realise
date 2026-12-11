@@ -23,7 +23,7 @@ export function SkillLadder({ level }: { level: number }) {
                   You are here
                 </span>
               )}
-              <b className="font-serif text-[24px] font-normal leading-none">{i}</b>
+              <b className="text-[24px] font-bold leading-none">{i}</b>
               <span className="mt-1 hidden text-xs leading-tight sm:block">{LEVELS[i]}</span>
             </div>
           );

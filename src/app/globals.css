@@ -1,21 +1,25 @@
 @import "tailwindcss";
 
-/* Realise — refined editorial: white, ink, deep teal; Libre Caslon Text + Inter */
+/* Realise brand: white and navy ink, with the violet-to-blue gradient of the logo mark.
+   The token names (teal*) are kept from the first design; they now carry the brand violet. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0c1213);
-  --ink: light-dark(#14161a, #e8eeef);
-  --mut: light-dark(#5d656c, #97a5a9);
-  --rule: light-dark(#e4e7e9, #223031);
-  --teal: light-dark(#0b5d63, #5fc2c8);
-  --teal-deep: light-dark(#08464b, #8fd8dc);
-  --teal-soft: light-dark(#e8f2f2, #123033);
-  --card: light-dark(#fbfcfc, #101a1b);
+  --page: light-dark(#f6f6fc, #0a0c1a);
+  --bg: light-dark(#ffffff, #0e1020);
+  --ink: light-dark(#1b2238, #eceefb);
+  --mut: light-dark(#5f677d, #a3a9c4);
+  --rule: light-dark(#e5e7f1, #272b48);
+  --teal: light-dark(#6d38e8, #a78bfa);
+  --teal-deep: light-dark(#5524c4, #c4b5fd);
+  --teal-soft: light-dark(#f0ebff, #1f1c40);
+  --card: light-dark(#ffffff, #151832);
   --warn: light-dark(#8a5300, #f1b860);
   --warn-soft: light-dark(#fdf3e2, #2d2412);
-  --bad: light-dark(#9d2f28, #ff8f86);
-  --bad-soft: light-dark(#fbeceb, #331a18);
-  --on-teal: light-dark(#ffffff, #062a2d);
+  --bad: light-dark(#b3261e, #ff8f86);
+  --bad-soft: light-dark(#fdecea, #331a1e);
+  --on-teal: #ffffff;
+  --grad: linear-gradient(120deg, #b32ad6 0%, #6d38e8 48%, #2a62ea 100%);
+  --shadow: 0 10px 30px -14px rgba(70, 40, 160, .28), 0 2px 6px -2px rgba(40, 30, 100, .08);
 }
 
 @theme inline {
@@ -33,45 +37,53 @@
   --color-bad-soft: var(--bad-soft);
   --color-on-teal: var(--on-teal);
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-serif: var(--font-caslon), Georgia, serif;
+  --font-serif: var(--font-inter), system-ui, sans-serif;
 }
 
 * { min-width: 0; }
-body { background: var(--bg); color: var(--ink); overflow-x: clip; }
-h1, h2, h3 { font-family: var(--font-serif); font-weight: 400; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+body { background: var(--page); color: var(--ink); overflow-x: clip; }
+h1, h2, h3 { font-family: var(--font-sans); font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+h2, h3 { font-weight: 650; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 input, select, textarea, button { font-size: 16px; }
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-[5vw]; }
-  .card { @apply rounded-[14px] border border-rule bg-card p-4 sm:p-6; }
-  .chip { @apply inline-block whitespace-nowrap rounded-full bg-teal-soft px-2.5 py-0.5 text-xs font-semibold text-teal; }
+  .card { @apply rounded-[20px] border border-rule bg-card p-4 sm:p-6; box-shadow: var(--shadow); }
+  .chip { @apply inline-block whitespace-nowrap rounded-full bg-teal-soft px-3 py-1 text-xs font-semibold text-teal; }
   .chip-warn { @apply bg-warn-soft text-warn; }
   .chip-bad { @apply bg-bad-soft text-bad; }
-  .btn { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-teal px-5 py-3 font-semibold text-on-teal no-underline transition-colors hover:bg-teal-deep disabled:opacity-60; }
-  .btn-outline { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-teal bg-transparent px-5 py-3 font-semibold text-teal no-underline hover:bg-teal-soft; }
-  .btn-danger { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-bad bg-transparent px-5 py-3 font-semibold text-bad hover:bg-bad-soft; }
-  .field { @apply min-h-11 w-full rounded-lg border border-rule bg-bg px-3 py-2.5 focus:border-teal; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-5 py-3 font-semibold text-on-teal no-underline transition hover:brightness-110 active:scale-[.99] disabled:opacity-60; background: var(--grad); box-shadow: 0 8px 20px -10px rgba(109, 56, 232, .7); }
+  .btn-outline { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-teal bg-transparent px-5 py-3 font-semibold text-teal no-underline hover:bg-teal-soft; }
+  .btn-danger { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-bad bg-transparent px-5 py-3 font-semibold text-bad hover:bg-bad-soft; }
+  .field { @apply min-h-11 w-full rounded-xl border border-rule bg-bg px-3.5 py-2.5 focus:border-teal; }
   .label { @apply grid gap-1.5 text-[15px] font-medium; }
-  .meter { @apply h-1.5 overflow-hidden rounded-sm bg-teal-soft; }
-  .meter > i { @apply block h-full bg-teal transition-[width] duration-500; }
+  .meter { @apply h-2 overflow-hidden rounded-full bg-teal-soft; }
+  .meter > i { @apply block h-full rounded-full transition-[width] duration-500; background: var(--grad); }
+  .hero { @apply relative overflow-hidden rounded-[24px] p-5 text-white sm:p-8; background: var(--grad); box-shadow: 0 18px 40px -20px rgba(80, 40, 200, .65); }
+  .hero::before, .hero::after { content: ""; position: absolute; border-radius: 999px; background: rgba(255,255,255,.12); pointer-events: none; }
+  .hero::before { width: 220px; height: 220px; right: -60px; top: -80px; }
+  .hero::after { width: 140px; height: 140px; left: 30%; bottom: -90px; background: rgba(255,255,255,.08); }
+  .hero > * { position: relative; }
+  .btn-white { @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 font-semibold no-underline transition hover:bg-white/90 active:scale-[.99]; color: #5524c4; box-shadow: 0 10px 24px -12px rgba(0,0,0,.45); }
+  .grad-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Admin panel: black, gold, red. Gold carries value recovered; red marks cost, loss and risk. */
+/* Admin panel: deep navy with the brand gradient. Violet and blue carry value recovered; red marks cost, loss and risk. */
 .noir {
-  --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --card: #121110;
-  --teal: #c9a54c; --teal-deep: #e6c97a; --teal-soft: #1d1a15; --on-teal: #0a0a0b;
-  --gold: #c9a54c; --gold-light: #e6c97a; --gold-deep: #8a6f2c; --red: #d2342c; --red-light: #ff6a5f;
+  --page: #090b19; --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --card: #141731;
+  --teal: #9b7bff; --teal-deep: #c4b5fd; --teal-soft: #1e2046; --on-teal: #ffffff;
+  --gold: #8b6cf0; --gold-light: #b9a6ff; --gold-deep: #5b3fd0; --red: #e0453d; --red-light: #ff7a70;
   color-scheme: dark;
-  background: radial-gradient(1200px 500px at 85% -10%, #1d1810 0, transparent 60%), #0a0a0b;
+  background: radial-gradient(1100px 520px at 88% -12%, rgba(109,56,232,.28) 0, transparent 60%), radial-gradient(800px 420px at -5% 0%, rgba(42,98,234,.18) 0, transparent 60%), #090b19;
   color: var(--ink);
 }
-body:has(.noir) { background: #0a0a0b; }
-body:has(.noir) header { --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --teal: #c9a54c; --teal-deep: #e6c97a; color-scheme: dark; }
-body:has(.noir) footer { color: #9b958b; }
+body:has(.noir) { background: #090b19; }
+body:has(.noir) header { --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --teal: #9b7bff; --teal-deep: #c4b5fd; color-scheme: dark; }
+body:has(.noir) footer { color: #9aa1c0; }
 .noir svg text { font: 13px var(--font-inter), sans-serif; fill: var(--mut); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
-body:has(.noir) .bottombar { --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --teal: #c9a54c; color-scheme: dark; }
+body:has(.noir) .bottombar { --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --teal: #9b7bff; color-scheme: dark; }

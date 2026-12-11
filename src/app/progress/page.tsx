@@ -38,18 +38,24 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const showNudge = idle >= NUDGE_DAYS && left > 0;
 
   return (
-    <main className="wrap py-6 sm:py-12">
-      <p className="text-[16px] text-mut">Hi {first}</p>
-      <h1 className="text-[clamp(30px,4.6vw,46px)]">
-        {level ? `You are on step ${level} of 5: ${LEVELS[level]}` : "Let’s add your first one"}
-      </h1>
+    <main className="wrap py-5 sm:py-10">
+      <section className="hero">
+        <p className="text-[15px] font-medium text-white/80">Hi {first}</p>
+        <h1 className="mt-1 text-[clamp(28px,4.4vw,44px)] text-white">
+          {level ? `You are on step ${level} of 5: ${LEVELS[level]}` : "Let’s add your first one"}
+        </h1>
+        <div className="mt-4 max-w-md">
+          <div className="flex justify-between text-[13px] text-white/80"><span>Skill progress</span><span className="tabular-nums">{level ?? 0}/5</span></div>
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/25"><i className="block h-full rounded-full bg-white" style={{ width: `${((level ?? 0) / 5) * 100}%` }} /></div>
+        </div>
+        <Link href="/log/new" className="btn-white mt-6 w-full text-[18px] sm:w-auto sm:px-10">+ Add what I did</Link>
+      </section>
       <Notice code={notice} />
       {showNudge && (
-        <p className="mt-4 rounded-[10px] bg-warn-soft px-4 py-3 text-[16px]">
+        <p className="mt-4 rounded-2xl bg-warn-soft px-4 py-3 text-[16px]">
           <b className="text-warn">It has been {idle} days.</b> Add one small thing you did this week.
         </p>
       )}
-      <Link href="/log/new" className="btn mt-5 w-full justify-center !py-4 text-[18px] sm:w-auto sm:px-10">+ Add what I did</Link>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
         <section className="card">
@@ -68,7 +74,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
             ].map(([k, v, s, ok]) => (
               <div key={k as string} className={`pt-2.5 ${ok ? "border-t-2 border-teal" : "border-t border-rule"}`}>
                 <span className="text-[14px] text-mut">{k}</span>
-                <strong className="my-0.5 block font-serif text-[26px] font-normal leading-tight tabular-nums">{v}</strong>
+                <strong className="my-0.5 block text-[26px] font-bold leading-tight tabular-nums">{v}</strong>
                 <span className="text-[14px]">{s}</span>
               </div>
             ))}

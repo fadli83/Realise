@@ -47,7 +47,7 @@ export function BottomNav({ tabs }: { tabs: Tab[] }) {
   const active = useActive(tabs);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label="Main" className="bottombar fixed inset-x-0 bottom-0 z-20 grid border-t border-rule bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+    <nav aria-label="Main" className="bottombar fixed inset-x-0 bottom-0 z-20 grid rounded-t-[22px] border-t border-rule bg-bg pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgba(70,40,160,.25)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map((t) => (
         <Link key={t.href} href={t.href}

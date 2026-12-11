@@ -25,8 +25,8 @@ export default async function WhoPage() {
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {users.filter((u) => u.role === role).map((u) => (
                 <form key={u.id} action={switchUser.bind(null, u.id)}>
-                  <button className={`flex min-h-16 w-full items-center gap-3.5 rounded-[14px] border bg-card p-3 text-left hover:border-teal ${current?.id === u.id ? "border-teal" : "border-rule"}`}>
-                    <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-teal text-sm font-bold text-on-teal">
+                  <button className={`flex min-h-16 w-full items-center gap-3.5 rounded-2xl border bg-card p-3 text-left shadow-[var(--shadow)] transition hover:border-teal ${current?.id === u.id ? "border-teal" : "border-rule"}`}>
+                    <span className="grid h-11 w-11 flex-none place-items-center rounded-full text-sm font-bold text-on-teal" style={{ background: "var(--grad)" }}>
                       {u.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
                     </span>
                     <span><b className="block text-[17px]">{u.name}</b><span className="text-[13.5px] text-mut">{u.department}</span></span>

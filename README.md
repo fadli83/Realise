@@ -26,13 +26,13 @@ The first deploy creates the tables and loads the sample data automatically (`ne
 
 ## Demo flow
 
-Use **Viewing as** in the header to switch user (Phase 1 has no sign-in).
+Open **Who are you?** (tap your name in the top corner, then **Switch**) and tap a person. Phase 1 has no password.
 
 | Viewing as | Role | Screens |
 |---|---|---|
 | Alex Morgan, Daniel Okafor, Priya Nair, Sam Chen, Sofia Reyes | Employee | My progress, Log application, Edit & resubmit |
 | Jordan Blake, Maya Lindqvist | Manager | Approvals (own team only) |
-| Lena Hart | L&D admin | Admin panel (ROI per participant), L&D insights, CSV export |
+| Lena Hart | L&D admin | Results (ROI per participant), Reports, CSV export, **Setup** (add people, courses and who takes which course) |
 
 Things to try:
 - Alex submits a log → it shows "Awaiting manager".

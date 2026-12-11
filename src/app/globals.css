@@ -74,3 +74,4 @@ body:has(.noir) { background: #0a0a0b; }
 body:has(.noir) header { --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --teal: #c9a54c; --teal-deep: #e6c97a; color-scheme: dark; }
 body:has(.noir) footer { color: #9b958b; }
 .noir svg text { font: 13px var(--font-inter), sans-serif; fill: var(--mut); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+body:has(.noir) .bottombar { --bg: #0a0a0b; --ink: #f2ede3; --mut: #9b958b; --rule: #26231f; --teal: #c9a54c; color-scheme: dark; }

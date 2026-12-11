@@ -3,7 +3,7 @@ import { LEVELS } from "@/lib/constants";
 export function SkillLadder({ level }: { level: number }) {
   return (
     <div>
-      <div className="mt-9 mb-2.5 flex h-60 items-end gap-1.5" role="img" aria-label={`Skill ladder, level ${level} of 5`}>
+      <div className="mt-9 mb-2.5 flex h-60 items-end gap-1.5" role="img" aria-label={`Progress: step ${level} of 5`}>
         {[1, 2, 3, 4, 5].map((i) => {
           const done = i <= level, next = i === level + 1;
           return (
@@ -23,7 +23,7 @@ export function SkillLadder({ level }: { level: number }) {
                   You are here
                 </span>
               )}
-              <b className="font-serif text-[21px] font-normal leading-none">L{i}</b>
+              <b className="font-serif text-[24px] font-normal leading-none">{i}</b>
               <span className="mt-1 hidden text-xs leading-tight sm:block">{LEVELS[i]}</span>
             </div>
           );
@@ -31,8 +31,8 @@ export function SkillLadder({ level }: { level: number }) {
       </div>
       <div className="meter"><i style={{ width: `${level * 20}%` }} /></div>
       <p className="mt-2 text-[13.5px]">
-        <b>{level * 20}%</b> verified skill
-        {level < 5 ? <> · Next step: <b>{LEVELS[level + 1]}</b></> : " · Top of the ladder"}
+        Step <b>{level}</b> of 5{level > 0 && <> · <b>{LEVELS[level]}</b></>}
+        {level < 5 ? <> · Next: <b>{LEVELS[level + 1]}</b></> : " · You have reached the top"}
       </p>
     </div>
   );

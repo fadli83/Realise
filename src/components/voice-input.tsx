@@ -43,7 +43,7 @@ export function VoiceLanguage() {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-teal/30 bg-teal-soft px-3.5 py-2.5 text-[14px]">
       <MicIcon />
-      <span>Prefer to speak? Tap the mic beside a field. Voice language:</span>
+      <span>You can speak instead of typing. Tap <b>Speak</b> beside a box. Language:</span>
       <select aria-label="Voice language" value={lang} onChange={(e) => setLang(e.target.value)} className="field !min-h-10 !w-auto !py-1 text-ink">
         {VOICE_LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
@@ -61,8 +61,8 @@ function MicIcon() {
 }
 
 /** A textarea with a mic button that appends dictated speech. */
-export function VoiceTextarea({ label, name, id, defaultValue, placeholder, required }: {
-  label: string; name: string; id: string; defaultValue?: string; placeholder?: string; required?: boolean;
+export function VoiceTextarea({ label, hint, name, id, defaultValue, placeholder, required }: {
+  label: string; hint?: string; name: string; id: string; defaultValue?: string; placeholder?: string; required?: boolean;
 }) {
   const { lang, supported } = useContext(LangCtx);
   const [value, setValue] = useState(defaultValue ?? "");
@@ -98,14 +98,15 @@ export function VoiceTextarea({ label, name, id, defaultValue, placeholder, requ
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-[15px] font-medium">{label}</label>
+        <label htmlFor={id} className="text-[17px] font-semibold">{label}</label>
         {supported && (
           <button type="button" onClick={toggle} aria-pressed={listening} aria-label={listening ? `Stop dictating ${label}` : `Dictate ${label}`}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold ${listening ? "border-bad bg-bad text-white" : "border-rule bg-bg text-teal hover:bg-teal-soft"}`}>
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold ${listening ? "border-bad bg-bad text-white" : "border-rule bg-bg text-teal hover:bg-teal-soft"}`}>
             <span className={listening ? "animate-pulse" : ""}><MicIcon /></span>{listening ? "Stop" : "Speak"}
           </button>
         )}
       </div>
+      {hint && <p className="-mt-1 text-[14px] text-mut">{hint}</p>}
       <textarea name={name} id={id} required={required} value={value} onChange={(e) => setValue(e.target.value)} rows={3}
         placeholder={placeholder} className="field min-h-[88px] resize-y font-normal" />
       {listening && <p className="text-[13.5px] italic text-mut" aria-live="polite">{interim || "Listening…"}</p>}

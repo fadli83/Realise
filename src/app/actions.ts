@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { OTHER_FACTORS } from "@/lib/constants";
 import { SESSION_COOKIE, homeFor, requireRole } from "@/lib/session";
 
-export type FormState = { error: string | null };
+export type FormState = { error: string | null; ok?: string };
 
 export async function switchUser(userId: string) {
   const user = await db.user.findUnique({ where: { id: userId } });
@@ -104,4 +104,56 @@ export async function updateSettings(input: {
   };
   await db.settings.upsert({ where: { id: 1 }, update: clean, create: { id: 1, ...clean } });
   revalidatePath("/insights");
+}
+
+// ---- Admin setup: people, courses and who takes which course ----
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+export async function createPerson(_: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const name = text(fd, "name"), email = text(fd, "email").toLowerCase(), department = text(fd, "department");
+  const role = text(fd, "role"), managerId = text(fd, "managerId");
+  if (!name) return { error: "Enter the person’s name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address." };
+  if (!department) return { error: "Enter the department." };
+  if (!["employee", "manager", "admin"].includes(role)) return { error: "Choose what this person does." };
+  if (role === "employee" && managerId && !(await db.user.findFirst({ where: { id: managerId, role: "manager" } })))
+    return { error: "Choose a manager from the list." };
+  if (await db.user.findUnique({ where: { email } })) return { error: "Someone with that email already exists." };
+  await db.user.create({ data: { name, email, department, role, managerId: role === "employee" && managerId ? managerId : null } });
+  revalidatePath("/", "layout");
+  return { error: null, ok: `${name} was added.` };
+}
+
+export async function createCourse(_: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const title = text(fd, "title"), provider = text(fd, "provider");
+  const hours = Number(fd.get("hours")), cost = Number(fd.get("cost"));
+  if (!title) return { error: "Enter the course name." };
+  if (!(hours > 0)) return { error: "Enter how many hours the course takes." };
+  if (!(cost >= 0)) return { error: "Enter the course cost (0 if free)." };
+  await db.course.create({ data: { title, provider: provider || "—", hours, cost } });
+  revalidatePath("/", "layout");
+  return { error: null, ok: `${title} was added.` };
+}
+
+export async function createCommitment(_: FormState, fd: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const employeeId = text(fd, "employeeId"), courseId = text(fd, "courseId"), workOutcome = text(fd, "workOutcome");
+  const baselineMinutes = Number(fd.get("baselineMinutes")), startStr = text(fd, "startDate");
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startStr);
+  if (!employeeId || !courseId) return { error: "Choose the person and the course." };
+  if (!workOutcome) return { error: "Describe the work result we will measure." };
+  if (!Number.isInteger(baselineMinutes) || baselineMinutes < 1) return { error: "Enter the usual minutes as a whole number." };
+  if (!m) return { error: "Choose the start date." };
+  if (!(await db.user.findFirst({ where: { id: employeeId, role: "employee" } }))) return { error: "Choose an employee." };
+  if (!(await db.course.findUnique({ where: { id: courseId } }))) return { error: "Choose a course from the list." };
+  if (await db.commitment.findFirst({ where: { employeeId } })) return { error: "This person already has a course set up. The pilot allows one each." };
+  const startDate = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  const endDate = new Date(startDate);
+  endDate.setDate(endDate.getDate() + 30);
+  await db.commitment.create({ data: { employeeId, courseId, workOutcome, baselineMinutes, startDate, endDate } });
+  revalidatePath("/", "layout");
+  return { error: null, ok: "Done. The person can now add what they did." };
 }

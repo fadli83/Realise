@@ -1,12 +1,13 @@
-export const LEVELS = ["Not yet", "Applied once", "With guidance", "Independent", "Consistent", "Mastery"] as const;
+// Plain-language names for the five skill steps (0 = nothing approved yet).
+export const LEVELS = ["Not started", "Tried once", "With help", "On my own", "Every time", "Teaches others"] as const;
 
 export const LEVEL_MEANING = [
-  "No verified application",
-  "Applied at work once",
-  "Applied with guidance",
-  "Applied independently, repeatedly",
-  "Consistent quality, little correction",
-  "Teaches others or improves the method",
+  "Nothing approved yet",
+  "Used it at work one time",
+  "Used it at work, with someone helping",
+  "Does it alone, more than once",
+  "Does it well every time, few corrections",
+  "Can teach others or improve how it is done",
 ] as const;
 
 export const OTHER_FACTORS = [
@@ -21,11 +22,11 @@ export const PRIOR_EXPERIENCE = OTHER_FACTORS[0];
 
 export const QUALITY = [
   "",
-  "Needed a lot of help",
-  "Usable but rough",
-  "Fit for use",
-  "Good, minor corrections",
-  "Accepted as is",
+  "Needed lots of help",
+  "Rough, but usable",
+  "Good enough to use",
+  "Good, only small fixes",
+  "Perfect, accepted as is",
 ] as const;
 
 export type Role = "employee" | "manager" | "admin";

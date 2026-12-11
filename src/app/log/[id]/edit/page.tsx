@@ -19,10 +19,10 @@ export default async function EditLogPage({ params }: PageProps<"/log/[id]/edit"
   const c = log.commitment;
   return (
     <main className="wrap py-7 sm:py-12">
-      <h1 className="text-[clamp(28px,4.4vw,42px)]">Edit and resubmit</h1>
+      <h1 className="text-[clamp(30px,4.6vw,44px)]">Fix and send again</h1>
       {log.status === "returned" ? (
         <>
-          <p className="mt-3 max-w-[640px] border-l-2 border-bad px-3 py-1"><b>Your manager said:</b> {log.managerComment}</p>
+          <p className="mt-3 max-w-[640px] border-l-2 border-bad px-3 py-1"><b>Your manager wrote:</b> {log.managerComment}</p>
           <LogForm
             action={resubmitLog.bind(null, log.id)}
             commitments={[{ id: c.id, label: `${c.course.title} → ${c.workOutcome}` }]}
@@ -37,11 +37,11 @@ export default async function EditLogPage({ params }: PageProps<"/log/[id]/edit"
               reflection: log.reflection,
               otherFactors: parseFactors(log.otherFactors),
             }}
-            submitLabel="Resubmit for verification"
+            submitLabel="Send again"
           />
         </>
       ) : (
-        <p className="mt-3 text-mut">Only logs your manager returned can be edited.</p>
+        <p className="mt-3 text-mut">Only entries your manager sent back can be changed.</p>
       )}
     </main>
   );

@@ -33,17 +33,17 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
 
   return (
     <main className="wrap py-7 sm:py-12">
-      <h1 className="text-[clamp(28px,4.4vw,42px)]">Manager verification</h1>
+      <h1 className="text-[clamp(30px,4.6vw,44px)]">To review</h1>
       <p className="mt-2 max-w-[720px] text-mut">
-        Check the evidence and record the skill level you observed. Your verification is what turns self-report into data leadership can trust.
+        Read what your team members did, then approve it or send it back. Your approval is what makes the results trustworthy.
       </p>
       <Notice code={notice} />
       <div className="mt-4 flex flex-wrap gap-2">
-        <span className="chip chip-warn">{items.length} awaiting review</span>
-        <span className="chip">{team} people in your team</span>
+        <span className="chip chip-warn">{items.length} waiting</span>
+        <span className="chip">{team} in your team</span>
       </div>
       <div className="max-w-[880px]">
-        {items.length === 0 && <p className="mt-6 text-mut">Nothing awaiting review. Your team is up to date.</p>}
+        {items.length === 0 && <p className="mt-6 text-mut">Nothing to review. You are all caught up.</p>}
         {items.map((it) => <ReviewCard key={it.id} item={it} />)}
       </div>
     </main>

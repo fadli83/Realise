@@ -22,9 +22,9 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const c = commitments[0];
   if (!c)
     return (
-      <main className="wrap py-12">
-        <h1 className="text-4xl">{first}, no learning commitment yet</h1>
-        <p className="mt-3 text-mut">L&amp;D will set one up for you with a course, a work outcome and a baseline.</p>
+      <main className="wrap py-10">
+        <h1 className="text-4xl">Hi {first}</h1>
+        <p className="mt-3 max-w-xl text-mut">Nothing is set up for you yet. The L&amp;D team will add your course and what we will measure.</p>
       </main>
     );
 
@@ -34,74 +34,66 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const verified = verifiedLogs(calc).length;
   const hours = hoursSaved(calc);
   const left = daysLeft(c.endDate);
-  const lastActivity = logs[0]?.date ?? c.startDate;
-  const idle = daysBetween(lastActivity, new Date());
+  const idle = daysBetween(logs[0]?.date ?? c.startDate, new Date());
   const showNudge = idle >= NUDGE_DAYS && left > 0;
 
   return (
-    <main className="wrap py-7 sm:py-12">
+    <main className="wrap py-6 sm:py-12">
+      <p className="text-[16px] text-mut">Hi {first}</p>
       <h1 className="text-[clamp(30px,4.6vw,46px)]">
-        {level ? `${first}, you’re at level ${level}: ${LEVELS[level]}` : `${first}, log your first application`}
+        {level ? `You are on step ${level} of 5: ${LEVELS[level]}` : "Let’s add your first one"}
       </h1>
       <Notice code={notice} />
       {showNudge && (
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[10px] bg-warn-soft px-4 py-3">
-          <span><b className="text-warn">No application logged in {idle} days.</b> One small use of the course this week keeps your progress moving.</span>
-          <Link href="/log/new" className="btn ml-auto">Log now</Link>
-        </div>
+        <p className="mt-4 rounded-[10px] bg-warn-soft px-4 py-3 text-[16px]">
+          <b className="text-warn">It has been {idle} days.</b> Add one small thing you did this week.
+        </p>
       )}
+      <Link href="/log/new" className="btn mt-5 w-full justify-center !py-4 text-[18px] sm:w-auto sm:px-10">+ Add what I did</Link>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
         <section className="card">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="chip">{c.course.title}</span>
-            <span className="text-[13.5px] text-mut">{left} days left in pilot</span>
+            <span className="text-[14px] text-mut">{left} days left</span>
           </div>
           <h2 className="mt-3 text-[25px]">{c.workOutcome}</h2>
-          <p className="mt-1 text-[13.5px] text-mut">Baseline before training: <span className="tabular-nums">{c.baselineMinutes}</span> minutes per task</p>
+          <p className="mt-1 text-[14px] text-mut">Before the course, this took about <span className="tabular-nums">{c.baselineMinutes}</span> minutes.</p>
           <SkillLadder level={level} />
           <div className="mt-5 grid grid-cols-3 gap-3">
             {[
-              ["Learning", c.quizScore != null ? `${c.quizScore}%` : c.courseCompletedAt ? "✓" : "—", c.courseCompletedAt ? "course passed" : "course pending", !!c.courseCompletedAt],
-              ["Application", String(verified), "verified", verified > 0],
-              ["Performance", `${hours.toFixed(1)}h`, "time saved", hours > 0],
+              ["Course", c.quizScore != null ? `${c.quizScore}%` : c.courseCompletedAt ? "Done" : "—", "your score", !!c.courseCompletedAt],
+              ["Used at work", String(verified), "times approved", verified > 0],
+              ["Time saved", `${hours.toFixed(1)}h`, "so far", hours > 0],
             ].map(([k, v, s, ok]) => (
               <div key={k as string} className={`pt-2.5 ${ok ? "border-t-2 border-teal" : "border-t border-rule"}`}>
-                <span className="text-[13.5px] text-mut">{k}</span>
+                <span className="text-[14px] text-mut">{k}</span>
                 <strong className="my-0.5 block font-serif text-[26px] font-normal leading-tight tabular-nums">{v}</strong>
-                <span className="text-[13.5px]">{s}</span>
+                <span className="text-[14px]">{s}</span>
               </div>
             ))}
           </div>
-          <Link href="/log/new" className="btn mt-6">+ Log a new application</Link>
         </section>
 
         <section>
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-2xl">Recent applications</h2>
-            <span className="text-[13.5px] text-mut">{logs.length} {logs.length === 1 ? "entry" : "entries"}</span>
-          </div>
+          <h2 className="text-2xl">What I have added</h2>
           <div className="mt-2.5">
-            {logs.length === 0 && <p className="text-mut">No entries yet. Start with one small application this week.</p>}
+            {logs.length === 0 && <p className="text-mut">Nothing yet. Tap “Add what I did” to start.</p>}
             {logs.map((l) => (
-              <article key={l.id} className="border-t border-rule py-3.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <b>{l.description}</b>
+              <article key={l.id} className="border-t border-rule py-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5">
+                  <b className="text-[17px]">{l.description}</b>
                   <StatusChip status={l.status} level={l.verifiedLevel} />
                 </div>
-                <p className="text-[13.5px] text-mut tabular-nums">
-                  {fmtDate(l.date)} · {l.minutesTaken} min vs {c.baselineMinutes} baseline · quality {l.selfQuality}/5
-                </p>
-                {l.reflection && (
-                  <p className="mt-1.5 border-l-2 border-teal px-2.5 py-0.5 text-sm"><span className="text-mut">Reflection:</span> {l.reflection}</p>
-                )}
+                <p className="mt-0.5 text-[14px] text-mut tabular-nums">{fmtDate(l.date)} · took {l.minutesTaken} min</p>
+                {l.reflection && <p className="mt-1.5 border-l-2 border-teal px-2.5 py-0.5 text-[15px]"><span className="text-mut">What I learned:</span> {l.reflection}</p>}
                 {l.status === "returned" ? (
                   <>
-                    <p className="mt-2 border-l-2 border-bad px-2.5 py-1 text-sm"><b>Manager:</b> {l.managerComment}</p>
-                    <Link href={`/log/${l.id}/edit`} className="btn-outline mt-2.5">Edit and resubmit</Link>
+                    <p className="mt-2 border-l-2 border-bad px-2.5 py-1 text-[15px]"><b>Your manager wrote:</b> {l.managerComment}</p>
+                    <Link href={`/log/${l.id}/edit`} className="btn-outline mt-3">Fix and send again</Link>
                   </>
                 ) : l.status === "verified" && l.managerComment ? (
-                  <p className="text-[13.5px] text-mut">Manager: {l.managerComment}</p>
+                  <p className="text-[14px] text-mut">Manager: {l.managerComment}</p>
                 ) : null}
               </article>
             ))}

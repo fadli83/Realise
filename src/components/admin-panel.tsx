@@ -99,7 +99,7 @@ export function AdminPanel({ rows, settings: s, today }: { rows: AdminRow[]; set
           {[...data].sort((a, b) => b.rec - a.rec).map((d) => (
             <div key={d.r.id} className="grid grid-cols-[minmax(6em,8.5em)_minmax(0,1fr)_3.4em] items-center gap-2.5 border-b border-rule py-2.5 text-sm">
               <span>{d.r.name}</span>
-              <div className="relative h-3 rounded-sm bg-[#1e2046]">
+              <div className="relative h-3 rounded-sm bg-teal-soft">
                 <i className="absolute inset-y-0 left-0 rounded-sm bg-gradient-to-r from-[var(--gold-deep)] to-[var(--gold)]" style={{ width: `${Math.min(100, d.rec)}%` }} />
                 <b className="absolute -inset-y-1 right-0 w-0.5 bg-[var(--red)]" />
               </div>
@@ -173,7 +173,7 @@ export function AdminPanel({ rows, settings: s, today }: { rows: AdminRow[]; set
             {list.map((d) => (
               <Fragment key={d.r.id}>
                 <tr onClick={() => setOpen(open === d.r.id ? null : d.r.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === d.r.id ? null : d.r.id); } }}
-                  tabIndex={0} aria-expanded={open === d.r.id} className="cursor-pointer border-b border-rule align-top hover:bg-[#1a1d3d]">
+                  tabIndex={0} aria-expanded={open === d.r.id} className="cursor-pointer border-b border-rule align-top hover:bg-teal-soft">
                   <td className="px-2 py-3"><b>{d.r.name}</b><br /><span className="text-[13.5px] text-mut">{d.r.department} · {d.r.manager}</span></td>
                   <td className="px-2 py-3 text-right tabular-nums">L{d.lv}</td>
                   <td className="px-2 py-3 text-right tabular-nums">{d.n}</td>
@@ -185,7 +185,7 @@ export function AdminPanel({ rows, settings: s, today }: { rows: AdminRow[]; set
                   <td className="px-2 py-3"><Status st={d.st} flag={d.flag} /></td>
                 </tr>
                 {open === d.r.id && (
-                  <tr className="bg-[#10122a]"><td colSpan={9} className="px-4 py-3.5"><History d={d} cur={cur} rate={s.costRatePerHour} /></td></tr>
+                  <tr className="bg-teal-soft/60"><td colSpan={9} className="px-4 py-3.5"><History d={d} cur={cur} rate={s.costRatePerHour} /></td></tr>
                 )}
               </Fragment>
             ))}
@@ -261,25 +261,25 @@ function BenefitChart({ rows, settings: s, start, windowDays, elapsed }: { rows:
         <svg width={W} height={H} className="absolute inset-0" role="img" aria-label={`Cumulative realised benefit ${money(cum, s.currencySymbol)} against training cost ${money(cost, s.currencySymbol)}`}>
           <defs>
             <linearGradient id="gold-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#8b6cf0" stopOpacity=".55" />
-              <stop offset="1" stopColor="#8b6cf0" stopOpacity=".04" />
+              <stop offset="0" stopColor="var(--gold)" stopOpacity=".55" />
+              <stop offset="1" stopColor="var(--gold)" stopOpacity=".04" />
             </linearGradient>
           </defs>
           {grid.map((v) => (
             <g key={v}>
-              <line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="#262a48" />
+              <line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="var(--rule)" />
               <text x={m.l - 8} y={Y(v) + 4} textAnchor="end">{short(v)}</text>
             </g>
           ))}
-          <line x1={m.l} x2={W - m.r} y1={Y(0)} y2={Y(0)} stroke="#3a4066" />
+          <line x1={m.l} x2={W - m.r} y1={Y(0)} y2={Y(0)} stroke="var(--mut)" />
           {ticks.filter((t) => t <= windowDays).map((t) => <text key={t} x={X(t)} y={H - 8} textAnchor="middle">{t === 0 ? "Day 0" : t}</text>)}
-          <line x1={m.l} x2={W - m.r} y1={Y(cost)} y2={Y(cost)} stroke="#e0453d" strokeWidth={2} strokeDasharray="6 5" />
-          <text x={W - m.r} y={Y(cost) - 8} textAnchor="end" style={{ fill: "#ff7a70" }}>Training cost {money(cost, s.currencySymbol)}</text>
+          <line x1={m.l} x2={W - m.r} y1={Y(cost)} y2={Y(cost)} stroke="var(--red)" strokeWidth={2} strokeDasharray="6 5" />
+          <text x={W - m.r} y={Y(cost) - 8} textAnchor="end" style={{ fill: "var(--red-light)" }}>Training cost {money(cost, s.currencySymbol)}</text>
           <path d={area} fill="url(#gold-fill)" />
-          <path d={line} fill="none" stroke="#b9a6ff" strokeWidth={2.5} />
-          <line x1={X(elapsed)} y1={Y(cum)} x2={X(windowDays)} y2={Y(pace)} stroke="#8b6cf0" strokeWidth={1.5} strokeDasharray="2 4" />
-          <circle cx={X(elapsed)} cy={Y(cum)} r={5} fill="#b9a6ff" stroke="#141731" strokeWidth={2} />
-          <text x={X(elapsed) - 10} y={Y(cum) - 12} textAnchor="end" style={{ fill: "#b9a6ff", fontWeight: 600 }}>{money(cum, s.currencySymbol)} today</text>
+          <path d={line} fill="none" stroke="var(--gold-light)" strokeWidth={2.5} />
+          <line x1={X(elapsed)} y1={Y(cum)} x2={X(windowDays)} y2={Y(pace)} stroke="var(--gold)" strokeWidth={1.5} strokeDasharray="2 4" />
+          <circle cx={X(elapsed)} cy={Y(cum)} r={5} fill="var(--gold-light)" stroke="var(--card)" strokeWidth={2} />
+          <text x={X(elapsed) - 10} y={Y(cum) - 12} textAnchor="end" style={{ fill: "var(--gold-light)", fontWeight: 600 }}>{money(cum, s.currencySymbol)} today</text>
           {W >= 420 && <text x={X(windowDays)} y={Y(pace) - 10} textAnchor="end">Pace to day {windowDays}</text>}
         </svg>
       )}

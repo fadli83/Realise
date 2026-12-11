@@ -3,7 +3,7 @@
 /* Realise brand: white and navy ink, with the violet-to-blue gradient of the logo mark.
    The token names (teal*) are kept from the first design; they now carry the brand violet. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page: light-dark(#f6f6fc, #0a0c1a);
   --bg: light-dark(#ffffff, #0e1020);
   --ink: light-dark(#1b2238, #eceefb);
@@ -19,8 +19,15 @@
   --bad-soft: light-dark(#fdecea, #331a1e);
   --on-teal: #ffffff;
   --grad: linear-gradient(120deg, #b32ad6 0%, #6d38e8 48%, #2a62ea 100%);
+  --gold: light-dark(#6d38e8, #8b6cf0);
+  --gold-light: light-dark(#5524c4, #b9a6ff);
+  --gold-deep: light-dark(#c4b5fd, #5b3fd0);
+  --red: light-dark(#d92d20, #e0453d);
+  --red-light: light-dark(#b3261e, #ff7a70);
   --shadow: 0 10px 30px -14px rgba(70, 40, 160, .28), 0 2px 6px -2px rgba(40, 30, 100, .08);
 }
+
+html[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -73,17 +80,8 @@ input, select, textarea, button { font-size: 16px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Admin panel: deep navy with the brand gradient. Violet and blue carry value recovered; red marks cost, loss and risk. */
-.noir {
-  --page: #090b19; --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --card: #141731;
-  --teal: #9b7bff; --teal-deep: #c4b5fd; --teal-soft: #1e2046; --on-teal: #ffffff;
-  --gold: #8b6cf0; --gold-light: #b9a6ff; --gold-deep: #5b3fd0; --red: #e0453d; --red-light: #ff7a70;
-  color-scheme: dark;
-  background: radial-gradient(1100px 520px at 88% -12%, rgba(109,56,232,.28) 0, transparent 60%), radial-gradient(800px 420px at -5% 0%, rgba(42,98,234,.18) 0, transparent 60%), #090b19;
-  color: var(--ink);
+/* Admin panel: in night mode the page gets a soft violet and blue glow. Colours come from the shared tokens. */
+html[data-theme="dark"] .noir {
+  background: radial-gradient(1100px 520px at 88% -12%, rgba(109,56,232,.28) 0, transparent 60%), radial-gradient(800px 420px at -5% 0%, rgba(42,98,234,.18) 0, transparent 60%);
 }
-body:has(.noir) { background: #090b19; }
-body:has(.noir) header { --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --teal: #9b7bff; --teal-deep: #c4b5fd; color-scheme: dark; }
-body:has(.noir) footer { color: #9aa1c0; }
 .noir svg text { font: 13px var(--font-inter), sans-serif; fill: var(--mut); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
-body:has(.noir) .bottombar { --bg: #0b0d1f; --ink: #eceefb; --mut: #9aa1c0; --rule: #262a48; --teal: #9b7bff; color-scheme: dark; }

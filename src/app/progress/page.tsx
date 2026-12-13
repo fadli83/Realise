@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { LEVELS, NUDGE_DAYS } from "@/lib/constants";
-import { currentLevel, hoursSaved, parseFactors, verifiedLogs } from "@/lib/calc";
+import { LEVELS, NUDGE_DAYS, RUBRIC, outcomeLabel, sentence } from "@/lib/constants";
+import { currentLevel, hoursSaved, money, parseFactors, parseRubric, verifiedLogs } from "@/lib/calc";
 import { daysBetween, daysLeft, fmtDate } from "@/lib/format";
 import { SkillLadder } from "@/components/skill-ladder";
 import { StatusChip } from "@/components/status-chip";
@@ -13,11 +13,15 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
   const user = await getCurrentUser();
   if (!user || user.role !== "employee") return <WrongRole need="employees" />;
   const { notice } = await searchParams;
-  const commitments = await db.commitment.findMany({
-    where: { employeeId: user.id },
-    include: { course: true, logs: { orderBy: { date: "desc" } } },
-    orderBy: { startDate: "desc" },
-  });
+  const [commitments, settings] = await Promise.all([
+    db.commitment.findMany({
+      where: { employeeId: user.id },
+      include: { course: true, logs: { orderBy: { date: "desc" } } },
+      orderBy: { startDate: "desc" },
+    }),
+    db.settings.findUnique({ where: { id: 1 } }),
+  ]);
+  const cur = settings?.currencySymbol ?? "$";
   const first = user.name.split(" ")[0];
   const c = commitments[0];
   if (!c)
@@ -28,7 +32,7 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
       </main>
     );
 
-  const logs = c.logs.map((l) => ({ ...l, otherFactors: parseFactors(l.otherFactors) }));
+  const logs = c.logs.map((l) => ({ ...l, otherFactors: parseFactors(l.otherFactors), rubric: parseRubric(l.rubric) }));
   const calc = { baselineMinutes: c.baselineMinutes, logs };
   const level = currentLevel(calc);
   const verified = verifiedLogs(calc).length;
@@ -93,6 +97,23 @@ export default async function ProgressPage({ searchParams }: PageProps<"/progres
                 </div>
                 <p className="mt-0.5 text-[14px] text-mut tabular-nums">{fmtDate(l.date)} · took {l.minutesTaken} min</p>
                 {l.reflection && <p className="mt-1.5 border-l-2 border-teal px-2.5 py-0.5 text-[15px]"><span className="text-mut">What I learned:</span> {l.reflection}</p>}
+                {l.outcomeType && (
+                  <p className="mt-1.5 text-[15px]">
+                    <span className="text-mut">Result:</span> {outcomeLabel(l.outcomeType)}. {sentence(l.outcomeNote)}
+                    {l.status === "verified" && l.confirmedValue != null && l.confirmedValue > 0 && (
+                      <span className="tabular-nums text-teal"> Manager confirmed {money(l.confirmedValue, cur)}.</span>
+                    )}
+                  </p>
+                )}
+                {l.status === "verified" && Object.keys(l.rubric).length > 0 && (
+                  <p className="mt-1.5 text-[14px] text-mut tabular-nums">
+                    Manager’s rating (out of 5):{" "}
+                    {RUBRIC.filter(([k]) => l.rubric[k] != null).map(([k, , , short], i) => (
+                      <span key={k}>{i > 0 && " · "}{short} <b className="text-ink">{l.rubric[k]}</b></span>
+                    ))}
+                  </p>
+                )}
+                {l.status === "verified" && l.observation && <p className="mt-1 text-[14px] text-mut">Manager saw: {l.observation}</p>}
                 {l.status === "returned" ? (
                   <>
                     <p className="mt-2 border-l-2 border-bad px-2.5 py-1 text-[15px]"><b>Your manager wrote:</b> {l.managerComment}</p>

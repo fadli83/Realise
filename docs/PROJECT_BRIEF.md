@@ -61,14 +61,16 @@ L&D dashboard
 - **User**: id, name, email, department, role (`employee` | `manager` | `admin`), managerId
 - **Course**: id, title, provider, hours, cost
 - **Commitment**: id, employeeId, courseId, workOutcome, baselineMinutes, startDate, endDate, courseCompletedAt, quizScore
-- **ApplicationLog**: id, commitmentId, date, description, minutesTaken, evidence, selfQuality (1–5), reflection, otherFactors (string[]), status (`pending` | `verified` | `returned`), verifiedLevel (1–5, null until verified), managerComment, verifiedBy, verifiedAt, createdAt
+- **ApplicationLog**: id, commitmentId, date, description, minutesTaken, evidence, selfQuality (1–5), reflection, otherFactors (string[]), outcomeType (`cost` | `revenue` | `errors` | `quality` | `other`, optional), outcomeNote, outcomeValue (employee estimate), confirmedValue (manager-confirmed), rubric (manager ratings 1–5 for quality, independence, effect on the work result), observation, status (`pending` | `verified` | `returned`), verifiedLevel (1–5, null until verified), managerComment, verifiedBy, verifiedAt, createdAt
 - **Settings**: costRatePerHour (default 85), pocTrainingCost, currencySymbol (default `$`), expectedAppsPerYear (default 24)
 
 ## 6. Calculations
 
 - `minutesSaved(log) = max(0, baselineMinutes − minutesTaken)`, verified logs only
 - `hoursSaved(commitment) = Σ minutesSaved / 60`
-- `realisedBenefit = Σ hoursSaved × costRatePerHour`
+- `resultsValue = Σ confirmedValue`, verified logs only (money saved or earned beyond time saved, as confirmed by the manager; 0 = not due to the course)
+- `realisedBenefit = Σ hoursSaved × costRatePerHour + resultsValue`
+- `managerRating` = average of the three rubric scores across a participant's verified logs
 - `returnOnCost % = (realisedBenefit − trainingCost) / trainingCost × 100`
 - **Annualised projection** = benefit per verified application × expected applications per person per year × participants. Always labelled as a projection, separate from realised benefit.
 - `skill % = currentLevel × 20`
@@ -76,9 +78,9 @@ L&D dashboard
 
 ## 7. Screens (English UI, mobile-first)
 
-1. **My progress** (employee home): course, work outcome, baseline, 5-step skill ladder with "You are here", the three evidence counters, days left, "+ Log a new application", recent logs with status chips, edit-and-resubmit for returned logs.
-2. **Log application** (form): fields from section 5, including a reflection (what went well, what to do differently); title "I used what I learned". Voice input: a mic button beside "What I did" and "Reflection" for dictation in Bahasa Melayu or English (browser speech recognition; Chrome, Edge, Safari).
-3. **Approvals** (manager queue): pending logs for the manager's own team only; level defaults to current + 1; comment; Verify / Return.
+1. **My progress** (employee home): course, work outcome, baseline, 5-step skill ladder with "You are here", the three evidence counters, days left, "+ Log a new application", recent logs with status chips, the manager's ratings, observation and confirmed result value, edit-and-resubmit for returned logs.
+2. **Log application** (form): fields from section 5, including a reflection (what went well, what to do differently) and an optional measurable result (what improved, what changed, rough value); title "I used what I learned". Voice input: a mic button beside "What I did" and "Reflection" for dictation in Bahasa Melayu or English (browser speech recognition; Chrome, Edge, Safari).
+3. **Approvals** (manager queue): pending logs for the manager's own team only; level defaults to current + 1; the result the employee reports; three 1–5 ratings of what the manager observed (required to approve); what they saw; the value of the result they can confirm; comment; Verify / Return.
 4. **L&D insights**: KPI row (average skill, verified applications, realised benefit, return on training cost), per-participant level bars, other-factor counts, detail table, editable assumptions, projection, CSV export.
 5. **Admin panel** (black, gold and red): how much of the training cost has been recovered, KPIs (realised benefit, cost, return, % recovered, annual projection), cumulative benefit against cost with pace to day 30, cost recovered per participant against a break-even line, a needs-attention list (inactive 7+ days, prior-experience flag, returned logs, pending verifications), and a searchable, sortable participant table with ROI, status and expandable history.
 6. **Admin setup**: create, edit and delete users, courses and commitments (Phase 2).

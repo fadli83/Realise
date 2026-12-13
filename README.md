@@ -36,7 +36,8 @@ Open **Who are you?** (tap your name in the top corner, then **Switch**) and tap
 
 Things to try:
 - Alex submits a log → it shows "Awaiting manager".
-- Jordan verifies it at L4 → Alex's ladder and skill % update.
+- Jordan verifies it at L4 → he must rate quality, independence and effect (1–5) and can confirm the value of the result Alex reports → Alex's ladder, ratings and confirmed value update.
+- Lena's Reports and Results split realised benefit into time saved and manager-confirmed results, with a manager rating per participant.
 - Jordan returns Daniel's or Alex's log (a comment is required) → the employee edits and resubmits.
 - Lena changes the hourly rate or training cost → the KPIs update immediately and are saved.
 - Lena exports CSV → every log with status, level, minutes saved and other factors.

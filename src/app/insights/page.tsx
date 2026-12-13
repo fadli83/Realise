@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { parseFactors } from "@/lib/calc";
+import { parseFactors, parseRubric } from "@/lib/calc";
 import { InsightsBoard, type BoardRow } from "@/components/insights-board";
 import { WrongRole } from "@/components/wrong-role";
 
@@ -18,7 +18,10 @@ export default async function InsightsPage() {
     course: c.course.title,
     outcome: c.workOutcome,
     baselineMinutes: c.baselineMinutes,
-    logs: c.logs.map((l) => ({ status: l.status, minutesTaken: l.minutesTaken, verifiedLevel: l.verifiedLevel, otherFactors: parseFactors(l.otherFactors) })),
+    logs: c.logs.map((l) => ({
+      status: l.status, minutesTaken: l.minutesTaken, verifiedLevel: l.verifiedLevel, otherFactors: parseFactors(l.otherFactors),
+      confirmedValue: l.confirmedValue, rubric: parseRubric(l.rubric),
+    })),
   }));
   const s = settings ?? { costRatePerHour: 85, pocTrainingCost: 7500, currencySymbol: "$", expectedAppsPerYear: 24 };
   return (

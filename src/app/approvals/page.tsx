@@ -11,13 +11,17 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
   if (!user || user.role !== "manager") return <WrongRole need="managers" />;
   const { notice } = await searchParams;
   // Only the manager's own team.
-  const commitments = await db.commitment.findMany({
-    where: { employee: { managerId: user.id } },
-    include: { employee: true, course: true, logs: true },
-  });
+  const [commitments, settings] = await Promise.all([
+    db.commitment.findMany({
+      where: { employee: { managerId: user.id } },
+      include: { employee: true, course: true, logs: true },
+    }),
+    db.settings.findUnique({ where: { id: 1 } }),
+  ]);
+  const currency = settings?.currencySymbol ?? "$";
   const items: ReviewItem[] = commitments
     .flatMap((c) => {
-      const calc = { baselineMinutes: c.baselineMinutes, logs: c.logs.map((l) => ({ ...l, otherFactors: parseFactors(l.otherFactors) })) };
+      const calc = { baselineMinutes: c.baselineMinutes, logs: c.logs.map((l) => ({ ...l, otherFactors: parseFactors(l.otherFactors), rubric: undefined })) };
       const cur = currentLevel(calc);
       return c.logs
         .filter((l) => l.status === "pending")
@@ -25,6 +29,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
           id: l.id, employee: c.employee.name, department: c.employee.department, date: fmtDate(l.date),
           description: l.description, course: c.course.title, minutesTaken: l.minutesTaken, baseline: c.baselineMinutes,
           selfQuality: l.selfQuality, evidence: l.evidence, reflection: l.reflection, factors: parseFactors(l.otherFactors), currentLevel: cur,
+          outcomeType: l.outcomeType, outcomeNote: l.outcomeNote, outcomeValue: l.outcomeValue, currency,
         } }));
     })
     .sort((a, b) => a.l.date.getTime() - b.l.date.getTime())

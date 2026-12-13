@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { updateSettings } from "@/app/actions";
 import { OTHER_FACTORS } from "@/lib/constants";
-import { currentLevel, hoursSaved, money, priorExperienceFlag, programmeTotals, skillPercent, verifiedLogs, type CalcLog } from "@/lib/calc";
+import { currentLevel, hoursSaved, managerRating, money, outcomeValue, priorExperienceFlag, programmeTotals, skillPercent, verifiedLogs, type CalcLog } from "@/lib/calc";
 
 export type BoardRow = {
   id: string;
@@ -28,7 +28,7 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
 
   const T = programmeTotals(rows, s);
   const cur = s.currencySymbol;
-  const enriched = rows.map((r) => ({ r, lv: currentLevel(r), n: verifiedLogs(r).length, h: hoursSaved(r), flag: priorExperienceFlag(r), factors: [...new Set(r.logs.flatMap((l) => l.otherFactors))] }));
+  const enriched = rows.map((r) => ({ r, lv: currentLevel(r), n: verifiedLogs(r).length, h: hoursSaved(r), flag: priorExperienceFlag(r), res: outcomeValue(r), rating: managerRating(r), factors: [...new Set(r.logs.flatMap((l) => l.otherFactors))] }));
   const allLogs = rows.flatMap((r) => r.logs);
   const factorCounts = OTHER_FACTORS.map((f) => [f, allLogs.filter((l) => l.otherFactors.includes(f)).length] as const);
   const fmax = Math.max(1, ...factorCounts.map(([, n]) => n));
@@ -41,7 +41,9 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
       <h1 className="text-[clamp(28px,4.4vw,44px)]">
         Verified skill averages {T.avgSkill.toFixed(0)}%, with {T.hours.toFixed(1)} hours saved in the pilot
       </h1>
-      <p className="mt-2 text-[13.5px] text-mut">Only manager-verified applications are counted.</p>
+      <p className="mt-2 text-[13.5px] text-mut">
+        Only manager-verified applications are counted. Realised benefit is {money(T.timeBenefit, cur)} from time saved plus {money(T.resultsBenefit, cur)} in measurable results confirmed by managers.
+      </p>
 
       <div className="mt-6 mb-8 grid grid-cols-2 border-t border-ink md:grid-cols-4">
         {[
@@ -100,7 +102,7 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
             </label>
           </div>
           <p className="mt-3 text-[13.5px] text-mut">
-            Realised benefit = Σ max(0, baseline − time taken) on verified applications ÷ 60 × hourly cost. Return = (benefit − training cost) ÷ training cost.
+            Realised benefit = Σ max(0, baseline − time taken) on verified applications ÷ 60 × hourly cost, plus the value of measurable results each manager confirmed. Return = (benefit − training cost) ÷ training cost.
           </p>
           <div className="mt-4 border-t border-dashed border-rule pt-3.5">
             <span className="text-[13.5px] text-mut">Annualised projection, not realised</span>
@@ -117,7 +119,7 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
         <a href="/api/export" className="btn-outline">Export CSV</a>
       </div>
       <div className="md:hidden">
-        {enriched.map(({ r, lv, n, h, flag, factors }) => (
+        {enriched.map(({ r, lv, n, h, flag, factors, res, rating }) => (
           <article key={r.id} className="border-b border-rule py-3.5">
             <div className="flex items-baseline justify-between gap-2"><b>{r.name}</b><span className="text-[13.5px] text-mut">{r.department}</span></div>
             <p className="mt-1 text-sm">{r.course} → {r.outcome}</p>
@@ -125,6 +127,8 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
               <div><dt className="text-mut">Verified</dt><dd className="tabular-nums">{n}</dd></div>
               <div><dt className="text-mut">Hours saved</dt><dd className="tabular-nums">{h.toFixed(1)}</dd></div>
               <div><dt className="text-mut">Skill</dt><dd className="tabular-nums">{skillPercent(lv)}%</dd></div>
+              <div><dt className="text-mut">Results</dt><dd className="tabular-nums">{money(res, cur)}</dd></div>
+              <div><dt className="text-mut">Manager rating</dt><dd className="tabular-nums">{rating == null ? "—" : `${rating.toFixed(1)} / 5`}</dd></div>
             </dl>
             <p className="mt-1.5 text-[13.5px] text-mut">Other factors: {factors.length ? factors.join(", ") : "none"}</p>
             {flag && <p className="text-xs font-semibold text-warn">Discount: prior experience</p>}
@@ -140,17 +144,21 @@ export function InsightsBoard({ rows, initialSettings }: { rows: BoardRow[]; ini
               <th className="px-2 py-2.5 text-right font-semibold">Verified</th>
               <th className="px-2 py-2.5 text-right font-semibold">Hours saved</th>
               <th className="px-2 py-2.5 text-right font-semibold">Skill</th>
+              <th className="px-2 py-2.5 text-right font-semibold">Results confirmed</th>
+              <th className="px-2 py-2.5 text-right font-semibold">Manager rating</th>
               <th className="px-2 py-2.5 font-semibold">Other factors</th>
             </tr>
           </thead>
           <tbody>
-            {enriched.map(({ r, lv, n, h, flag, factors }) => (
+            {enriched.map(({ r, lv, n, h, flag, factors, res, rating }) => (
               <tr key={r.id} className="border-b border-rule align-top">
                 <td className="px-2 py-3"><b>{r.name}</b><br /><span className="text-[13.5px] text-mut">{r.department}</span></td>
                 <td className="px-2 py-3">{r.course} → {r.outcome}</td>
                 <td className="px-2 py-3 text-right tabular-nums">{n}</td>
                 <td className="px-2 py-3 text-right tabular-nums">{h.toFixed(1)}</td>
                 <td className="px-2 py-3 text-right tabular-nums">{skillPercent(lv)}%</td>
+                <td className="px-2 py-3 text-right tabular-nums">{money(res, cur)}</td>
+                <td className="px-2 py-3 text-right tabular-nums">{rating == null ? "—" : `${rating.toFixed(1)} / 5`}</td>
                 <td className="px-2 py-3 text-[13.5px]">
                   {factors.length ? factors.join(", ") : "—"}
                   {flag && <><br /><span className="text-xs font-semibold text-warn">Discount: prior experience</span></>}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { FormState } from "@/app/actions";
-import { OTHER_FACTORS, QUALITY } from "@/lib/constants";
+import { OTHER_FACTORS, OUTCOME_TYPES, QUALITY } from "@/lib/constants";
 import { VoiceLanguage, VoiceProvider, VoiceTextarea } from "./voice-input";
 
 type Initial = {
@@ -15,14 +15,18 @@ type Initial = {
   selfQuality?: number;
   reflection?: string;
   otherFactors?: string[];
+  outcomeType?: string;
+  outcomeNote?: string;
+  outcomeValue?: number | null;
 };
 
-export function LogForm({ action, commitments, initial, submitLabel }: {
+export function LogForm({ action, commitments, initial, submitLabel, currency = "$" }: {
   action: (s: FormState, fd: FormData) => Promise<FormState>;
   commitments: { id: string; label: string }[];
   initial: Initial;
   submitLabel: string;
   lockCommitment?: boolean;
+  currency?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   const quality = initial.selfQuality ?? 3;
@@ -68,6 +72,30 @@ export function LogForm({ action, commitments, initial, submitLabel }: {
             ))}
           </div>
         </fieldset>
+
+        <details className="rounded-xl border border-rule bg-card p-4" open={!!initial.outcomeType}>
+          <summary className="cursor-pointer text-[16px] font-semibold">Did it improve a result you can measure? <span className="font-normal text-mut">(optional)</span></summary>
+          <p className="mt-2 text-[14px] text-mut">Besides saving time. For example fewer errors, money saved, or a happier customer. Your manager will check it.</p>
+          <div className="mt-4 grid gap-6">
+            <fieldset>
+              <legend className="mb-2.5 text-[16px] font-semibold">What improved?</legend>
+              <div className="flex flex-wrap gap-2">
+                {([["", "Nothing to add"], ...OUTCOME_TYPES] as const).map(([k, label]) => (
+                  <label key={k || "none"} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-rule px-4 py-2 has-[:checked]:border-teal has-[:checked]:bg-teal-soft has-[:checked]:text-teal">
+                    <input type="radio" name="outcomeType" value={k} defaultChecked={(initial.outcomeType ?? "") === k} className="h-4 w-4 accent-[var(--teal)]" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <VoiceTextarea label="What changed?" hint="Before and after, with numbers if you have them." name="outcomeNote" id="outcomeNote" defaultValue={initial.outcomeNote} placeholder="e.g. Report errors went from 5 a month to 1, so no late-payment fees" />
+            <label className="label text-[16px] font-semibold">
+              Roughly what is it worth? <span className="font-normal text-mut">({currency}, optional)</span>
+              <span className="text-[14px] font-normal text-mut">Leave empty if you are not sure. Your manager confirms the final amount.</span>
+              <input type="number" name="outcomeValue" id="outcomeValue" min={0} step="any" inputMode="decimal" defaultValue={initial.outcomeValue ?? undefined} placeholder="e.g. 400" className="field !min-h-12 font-normal" />
+            </label>
+          </div>
+        </details>
 
         <details className="rounded-xl border border-rule bg-card p-4" open={!!(initial.evidence || initial.reflection || initial.otherFactors?.length)}>
           <summary className="cursor-pointer text-[16px] font-semibold">Add more details <span className="font-normal text-mut">(optional)</span></summary>

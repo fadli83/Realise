@@ -8,7 +8,10 @@ import { WrongRole } from "@/components/wrong-role";
 export default async function NewLogPage() {
   const user = await getCurrentUser();
   if (!user || user.role !== "employee") return <WrongRole need="employees" />;
-  const commitments = await db.commitment.findMany({ where: { employeeId: user.id }, include: { course: true } });
+  const [commitments, settings] = await Promise.all([
+    db.commitment.findMany({ where: { employeeId: user.id }, include: { course: true } }),
+    db.settings.findUnique({ where: { id: 1 } }),
+  ]);
   return (
     <main className="wrap py-7 sm:py-12">
       <h1 className="text-[clamp(30px,4.6vw,44px)]">Add what I did</h1>
@@ -23,6 +26,7 @@ export default async function NewLogPage() {
           commitments={commitments.map((c) => ({ id: c.id, label: `${c.course.title} → ${c.workOutcome}` }))}
           initial={{ date: toInputDate(new Date()) }}
           submitLabel="Send to my manager"
+          currency={settings?.currencySymbol ?? "$"}
         />
       )}
     </main>

@@ -33,3 +33,25 @@ export type Role = "employee" | "manager" | "admin";
 export type LogStatus = "pending" | "verified" | "returned";
 
 export const NUDGE_DAYS = 7;
+
+// Measurable work results beyond time saved. Value is in the settings currency.
+export const OUTCOME_TYPES = [
+  ["cost", "Saved money"],
+  ["revenue", "Brought in money"],
+  ["errors", "Fewer errors or rework"],
+  ["quality", "Better quality or customer result"],
+  ["other", "Other result"],
+] as const;
+export type OutcomeType = (typeof OUTCOME_TYPES)[number][0];
+/** Ends a free-text note with a full stop so following text reads as a new sentence. */
+export const sentence = (t: string) => (t && !/[.!?]$/.test(t.trim()) ? `${t.trim()}.` : t.trim());
+export const outcomeLabel = (t: string) => OUTCOME_TYPES.find(([k]) => k === t)?.[1] ?? "";
+
+// Manager feedback on each approval: three things they observed, rated 1–5.
+export const RUBRIC = [
+  ["quality", "Quality of the work", "Poor · Excellent", "Quality"],
+  ["independence", "How independently they did it", "Lots of help · Fully alone", "Independence"],
+  ["impact", "Effect on the work result", "None yet · Clear improvement", "Effect"],
+] as const;
+export type RubricKey = (typeof RUBRIC)[number][0];
+export type Rubric = Partial<Record<RubricKey, number>>;

@@ -16,6 +16,7 @@ export default async function EditLogPage({ params }: PageProps<"/log/[id]/edit"
     include: { commitment: { include: { course: true } } },
   });
   if (!log) notFound();
+  const settings = await db.settings.findUnique({ where: { id: 1 } });
   const c = log.commitment;
   return (
     <main className="wrap py-7 sm:py-12">
@@ -36,7 +37,11 @@ export default async function EditLogPage({ params }: PageProps<"/log/[id]/edit"
               selfQuality: log.selfQuality,
               reflection: log.reflection,
               otherFactors: parseFactors(log.otherFactors),
+              outcomeType: log.outcomeType,
+              outcomeNote: log.outcomeNote,
+              outcomeValue: log.outcomeValue,
             }}
+            currency={settings?.currencySymbol ?? "$"}
             submitLabel="Send again"
           />
         </>

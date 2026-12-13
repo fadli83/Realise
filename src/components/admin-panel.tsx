@@ -1,10 +1,13 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { NUDGE_DAYS } from "@/lib/constants";
-import { currentLevel, hoursSaved, money, priorExperienceFlag, programmeTotals, verifiedLogs, type CalcLog } from "@/lib/calc";
+import { NUDGE_DAYS, outcomeLabel, sentence } from "@/lib/constants";
+import { commitmentBenefit, currentLevel, hoursSaved, logBenefit, managerRating, money, priorExperienceFlag, programmeTotals, rubricAverage, verifiedLogs, type CalcLog } from "@/lib/calc";
 
-type AdminLog = CalcLog & { id: string; date: string; description: string; reflection: string };
+type AdminLog = CalcLog & {
+  id: string; date: string; description: string; reflection: string;
+  outcomeType: string; outcomeNote: string; observation: string;
+};
 export type AdminRow = {
   id: string; name: string; department: string; manager: string; course: string; outcome: string;
   baselineMinutes: number; startDate: string; endDate: string; logs: AdminLog[];
@@ -26,14 +29,14 @@ export function AdminPanel({ rows, settings: s, today }: { rows: AdminRow[]; set
   const T = programmeTotals(rows, s);
   const share = rows.length ? s.pocTrainingCost / rows.length : 0;
   const data = useMemo(() => rows.map((r) => {
-    const h = hoursSaved(r), ben = h * s.costRatePerHour;
+    const h = hoursSaved(r), ben = commitmentBenefit(r, s.costRatePerHour), rating = managerRating(r);
     const last = r.logs[0]?.date ?? r.startDate, idle = days(last, today);
     const n = verifiedLogs(r).length;
     const pend = r.logs.filter((l) => l.status === "pending").length;
     const ret = r.logs.filter((l) => l.status === "returned").length;
     const risk = idle >= NUDGE_DAYS || n === 0;
     const st = risk ? "At risk" : pend ? "Awaiting review" : "On track";
-    return { r, lv: currentLevel(r), n, h, ben, cost: share, roi: share ? ((ben - share) / share) * 100 : 0, rec: share ? (ben / share) * 100 : 0, idle, pend, ret, risk, st, flag: priorExperienceFlag(r) };
+    return { r, lv: currentLevel(r), n, h, ben, cost: share, roi: share ? ((ben - share) / share) * 100 : 0, rec: share ? (ben / share) * 100 : 0, idle, pend, ret, risk, st, rating, flag: priorExperienceFlag(r) };
   }), [rows, s.costRatePerHour, share, today]);
 
   const recovered = s.pocTrainingCost ? (T.realisedBenefit / s.pocTrainingCost) * 100 : 0;
@@ -58,7 +61,7 @@ export function AdminPanel({ rows, settings: s, today }: { rows: AdminRow[]; set
   const sortBy = (k: SortKey) => setSort((p) => (p.k === k ? { k, d: (-p.d) as 1 | -1 } : { k, d: k === "name" || k === "st" ? 1 : -1 }));
 
   const kpis: [string, string, string, boolean][] = [
-    ["Realised benefit", money(T.realisedBenefit, cur), "verified only", false],
+    ["Realised benefit", money(T.realisedBenefit, cur), `${money(T.timeBenefit, cur)} time + ${money(T.resultsBenefit, cur)} results`, false],
     ["Training cost", money(s.pocTrainingCost, cur), `${rows.length} participants`, false],
     ["Return on cost", T.benefitVsCost == null ? "—" : `${T.benefitVsCost >= 0 ? "+" : ""}${T.benefitVsCost.toFixed(0)}%`, "realised to date", (T.benefitVsCost ?? 0) < 0],
     ["Cost recovered", `${recovered.toFixed(0)}%`, "break-even at 100%", false],
@@ -208,17 +211,27 @@ function Status({ st, flag }: { st: string; flag: boolean }) {
   );
 }
 
-function History({ d, cur, rate }: { d: { r: AdminRow }; cur: string; rate: number }) {
+function History({ d, cur, rate }: { d: { r: AdminRow; rating: number | null }; cur: string; rate: number }) {
   const { r } = d;
   return (
     <div className="mt-1 grid gap-1.5 text-sm">
-      <p className="mb-1 text-[13.5px] text-mut">{r.course} → {r.outcome} · baseline {r.baselineMinutes} min</p>
+      <p className="mb-1 text-[13.5px] text-mut">
+        {r.course} → {r.outcome} · baseline {r.baselineMinutes} min
+        {d.rating != null && <> · manager rating {d.rating.toFixed(1)} / 5</>}
+      </p>
       {r.logs.length === 0 && <p className="text-mut">No logs yet.</p>}
       {r.logs.map((l) => (
         <div key={l.id} className="flex flex-wrap justify-between gap-2.5 border-b border-dashed border-rule pb-1.5">
-          <span>{fmt(l.date)} · {l.description}{l.reflection && <><br /><span className="text-mut">Reflection: {l.reflection}</span></>}</span>
+          <span>
+            {fmt(l.date)} · {l.description}
+            {l.reflection && <><br /><span className="text-mut">Reflection: {l.reflection}</span></>}
+            {l.outcomeType && <><br /><span className="text-mut">Result: {outcomeLabel(l.outcomeType)}. {sentence(l.outcomeNote)}</span></>}
+            {l.status === "verified" && (l.observation || rubricAverage(l.rubric) != null) && (
+              <><br /><span className="text-mut">Manager{rubricAverage(l.rubric) != null && ` rated ${rubricAverage(l.rubric)!.toFixed(1)} / 5`}{l.observation && `: ${l.observation}`}</span></>
+            )}
+          </span>
           <span className="tabular-nums">
-            {l.minutesTaken} min · {l.status === "verified" ? `L${l.verifiedLevel} · ${money((Math.max(0, r.baselineMinutes - l.minutesTaken) / 60) * rate, cur)}` : l.status}
+            {l.minutesTaken} min · {l.status === "verified" ? `L${l.verifiedLevel} · ${money(logBenefit(r.baselineMinutes, l, rate), cur)}` : l.status}
           </span>
         </div>
       ))}
@@ -238,7 +251,7 @@ function BenefitChart({ rows, settings: s, start, windowDays, elapsed }: { rows:
   }, []);
   const { w: W, h: H } = size;
   const ev = rows
-    .flatMap((r) => r.logs.filter((l) => l.status === "verified").map((l) => ({ x: Math.max(0, Math.min(windowDays, days(start, l.date))), v: (Math.max(0, r.baselineMinutes - l.minutesTaken) / 60) * s.costRatePerHour })))
+    .flatMap((r) => r.logs.filter((l) => l.status === "verified").map((l) => ({ x: Math.max(0, Math.min(windowDays, days(start, l.date))), v: logBenefit(r.baselineMinutes, l, s.costRatePerHour) })))
     .sort((a, b) => a.x - b.x);
   let cum = 0;
   const pts: [number, number][] = [[0, 0]];

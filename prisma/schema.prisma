@@ -58,6 +58,14 @@ model ApplicationLog {
   selfQuality    Int
   reflection     String     @default("") // what went well, what to do differently
   otherFactors   String     @default("[]") // JSON array of strings
+  // Measurable work result the employee claims (beyond time saved), confirmed by the manager.
+  outcomeType    String     @default("") // "" | "cost" | "revenue" | "errors" | "quality" | "other"
+  outcomeNote    String     @default("") // what changed, e.g. "Rework down from 5 to 1 per month"
+  outcomeValue   Float? // value the employee estimates, in the settings currency
+  confirmedValue Float? // value the manager confirms on approval (null = none, 0 = not attributable)
+  // Manager feedback on approval: JSON {"quality":1-5,"independence":1-5,"impact":1-5}
+  rubric         String     @default("{}")
+  observation    String     @default("") // what the manager saw the employee do
   status         String     @default("pending") // "pending" | "verified" | "returned"
   verifiedLevel  Int?
   managerComment String?

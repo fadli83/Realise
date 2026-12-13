@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { parseFactors } from "@/lib/calc";
+import { parseFactors, parseRubric } from "@/lib/calc";
 import { toInputDate } from "@/lib/format";
 import { AdminPanel, type AdminRow } from "@/components/admin-panel";
 import { WrongRole } from "@/components/wrong-role";
@@ -35,6 +35,11 @@ export default async function AdminPage() {
       minutesTaken: l.minutesTaken,
       verifiedLevel: l.verifiedLevel,
       otherFactors: parseFactors(l.otherFactors),
+      confirmedValue: l.confirmedValue,
+      rubric: parseRubric(l.rubric),
+      outcomeType: l.outcomeType,
+      outcomeNote: l.outcomeNote,
+      observation: l.observation,
     })),
   }));
   return (

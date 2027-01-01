@@ -243,6 +243,13 @@ model ApplicationLog {
   selfQuality    Int
   reflection     String     @default("") // what went well, what to do differently
   otherFactors   String     @default("[]") // JSON array of strings
+  // Added by an earlier preview (pull request 1), so existing databases may have them.
+  outcomeType    String     @default("")
+  outcomeNote    String     @default("")
+  outcomeValue   Float?
+  confirmedValue Float?
+  rubric         String     @default("{}")
+  observation    String     @default("")
   status         String     @default("pending") // "pending" | "verified" | "returned"
   verifiedLevel  Int?
   managerComment String?

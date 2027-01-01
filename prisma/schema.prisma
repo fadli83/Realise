@@ -61,6 +61,7 @@ model Intervention {
 
   comparisonCredible Boolean @default(false)
   comparisonReason   String  @default("")
+  comparisonKind     String  @default("") // "waiting" = the participants who have not attended yet
   assumptions        String  @default("")
   limitations        String  @default("")
 
@@ -93,6 +94,9 @@ model Behaviour {
   success        String // what good looks like
   evidenceNeeded String
   weight         Int // all weights in an intervention total 100
+  followsId      String        @default("") // behaviour that must be done first, such as the fix before tracking it
+  waitDays       Int           @default(0) // days after that before this one can be shown
+  startScores    StartScore[]
   opportunities  Opportunity[]
 }
 
@@ -104,6 +108,10 @@ model Enrolment {
   userId         String
   user           User         @relation(fields: [userId], references: [id])
 
+  courseDate DateTime? // this person's group; null = the programme's start date
+
+  // Before training, on one real problem. The scores are in StartScore.
+  startProblem        String    @default("")
   levelBefore         Int? // 0 not yet at Skill, 1 Skill, 2 Advance, 3 Expert
   levelBeforeSource   String    @default("")
   levelBeforeDate     DateTime?
@@ -118,8 +126,21 @@ model Enrolment {
 
   opportunities Opportunity[]
   metricValue   MetricValue?
+  startScores   StartScore[]
 
   @@unique([interventionId, userId])
+}
+
+/// The superior's score for one behaviour before training. Saved and locked with the starting level.
+model StartScore {
+  id          String    @id @default(cuid())
+  enrolmentId String
+  enrolment   Enrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  behaviourId String
+  behaviour   Behaviour @relation(fields: [behaviourId], references: [id], onDelete: Cascade)
+  score       Int // 1-5
+
+  @@unique([enrolmentId, behaviourId])
 }
 
 /// A chance to use a behaviour at work, and what the participant sent for it.

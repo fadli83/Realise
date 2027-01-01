@@ -2,7 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { db } from "./db";
 import { lateItems } from "./alerts";
-import { today as todayMY } from "./format";
+import { fmtDate, today as todayMY } from "./format";
+import { courseDateOf, groupScores, noScoreYet, personScores, reviewDateOf, stageOf, trainedAgainstWaiting, withRealDueDates } from "./competency";
 import { findOverlaps, overlapFor } from "./overlap";
 import { adoption, adoptionByMonth, behaviourQuality, benefitCostRatio, estimateFactor, hasProof, hypotheticalValue, improvement, levelSummary, paybackMonths, roiPercent, suggestionFor, validation, valueOf, type ReadingIn, type UnitIn } from "./calc";
 
@@ -20,7 +21,7 @@ const loadOne = (id: string) =>
     include: {
       owner: true, sponsor: true, dataOwner: true,
       behaviours: { orderBy: { weight: "desc" } },
-      enrolments: { include: { user: { include: { manager: true } } }, orderBy: { user: { name: "asc" } } },
+      enrolments: { include: { user: { include: { manager: true } }, startScores: true }, orderBy: { user: { name: "asc" } } },
       opportunities: { orderBy: { dueDate: "asc" } },
       metricValues: true,
       events: { orderBy: { at: "desc" } },
@@ -36,7 +37,7 @@ export async function loadFull(id: string) {
     }),
     db.overlapDecision.findMany({ where: { OR: [{ aId: id }, { bId: id }] } }),
   ]);
-  return iv && { ...iv, overlaps: findOverlaps(iv, others, decisions) };
+  return iv && { ...iv, opportunities: withRealDueDates(iv.behaviours, iv.opportunities, todayMY()), overlaps: findOverlaps(iv, others, decisions) };
 }
 export type Full = NonNullable<Awaited<ReturnType<typeof loadFull>>>;
 
@@ -56,16 +57,21 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
 
   const people = iv.enrolments.map((e) => {
     const opps = iv.opportunities.filter((o) => o.enrolmentId === e.id);
-    return { e, name: e.user.name, superior: e.user.manager?.name ?? "", opps, proof: hasProof(opps), factor: e.reviewLockedAt ? estimateFactor(e.trainingShare, e.confidence) : null };
+    const course = courseDateOf(iv, e), trained = course <= today;
+    const scores = personScores(iv.behaviours, e.startScores, opps, noScoreYet(iv.behaviours, iv.opportunities, e.id, course, today));
+    const stage = stageOf(course, today, !!e.reviewLockedAt, scores);
+    return { e, course, review: reviewDateOf(iv, e), trained, scores, stage, startDone: !!e.levelBeforeLockedAt, name: e.user.name, superior: e.user.manager?.name ?? "", opps, proof: hasProof(opps), factor: e.reviewLockedAt ? estimateFactor(e.trainingShare, e.confidence) : null };
   });
 
-  const factors = people.map((p) => p.factor);
+  // A later group is left out of the team figure until its own review is due.
+  const factors = people.filter((p) => p.factor != null || p.review <= today).map((p) => p.factor);
   const teamFactor = factors.length && factors.every((f) => f != null) ? (factors as number[]).reduce((a, b) => a + b, 0) / factors.length : null;
-  const toUnit = (id: string, label: string, factor: number | null, proof: boolean): UnitIn => {
+  const waitingGroup = iv.comparisonKind === "waiting", lastCourse = Math.max(...people.map((p) => p.course.getTime()), 0);
+  const toUnit = (id: string, label: string, factor: number | null, proof: boolean, ownEstimate = false): UnitIn => {
     const m = slot(id);
-    return { id, label, reading: reading(m), factor, proof, checkStatus: m?.checkStatus ?? "", checkedAmount: m?.checkedAmount ?? null, overlap: overlapFor(iv.overlaps, id) };
+    return { id, label, reading: reading(m), factor, proof, checkStatus: m?.checkStatus ?? "", checkedAmount: m?.checkedAmount ?? null, overlap: overlapFor(iv.overlaps, id), ownEstimate };
   };
-  const unitsIn = team ? [toUnit("team", "Whole team", teamFactor, people.some((p) => p.proof))] : people.map((p) => toUnit(p.e.id, p.name, p.factor, p.proof));
+  const unitsIn = team ? [toUnit("team", "Whole team", teamFactor, people.some((p) => p.proof))] : people.map((p) => toUnit(p.e.id, p.name, p.factor, p.proof, waitingGroup && p.course.getTime() === lastCourse));
 
   const value = valueOf({
     units: unitsIn,
@@ -73,7 +79,7 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
     lowerIsBetter: iv.lowerIsBetter, unitValue: iv.unitValue, largeClaim: policy.largeClaimAmount,
   });
 
-  const n = people.length;
+  const n = people.filter((p) => p.trained).length; // a later group costs nothing until it attends
   const courseCost = iv.costPerPerson * n;
   const fullCost = courseCost + iv.paidTimePerPerson * n;
   const valid = validation(value.estimated, iv.validatedAmount, iv.validatedEstimate);
@@ -90,7 +96,7 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
       ...p, sent, change, barrier,
       verified: p.opps.filter((o) => o.status === "verified" && o.compliant).length,
       unit: value.units.find((u) => u.id === (team ? "team" : p.e.id)) ?? null,
-      suggestion: suggestionFor({ sent, proof: p.proof, before: p.e.levelBefore, now: p.e.levelNow, target: iv.targetLevel, change, barrier: !!barrier }),
+      suggestion: !p.trained ? (p.startDone ? `Ready for the course on ${fmtDate(p.course)}.` : `Score one recent problem before the course on ${fmtDate(p.course)}. It cannot be done fairly afterwards.`) : suggestionFor({ sent, proof: p.proof, before: p.e.levelBefore, now: p.e.levelNow, target: iv.targetLevel, change, barrier: !!barrier }),
     };
   });
 
@@ -102,7 +108,10 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
     months: adoptionByMonth(iv.opportunities, today),
     adoption: adoption(iv.opportunities, today),
     quality: behaviourQuality(iv.behaviours, iv.opportunities),
-    levels: levelSummary(people.map((p) => ({ before: p.e.levelBefore, now: p.e.levelNow, proof: p.proof })), iv.targetLevel),
+    trained: n,
+    groups: groupScores(people.map((p) => ({ ...p, levelUp: p.e.levelBefore != null && p.e.levelNow != null && p.e.levelNow > p.e.levelBefore })), today),
+    against: trainedAgainstWaiting(people.map((p) => ({ ...p, levelUp: false }))),
+    levels: levelSummary(people.filter((p) => p.trained).map((p) => ({ before: p.e.levelBefore, now: p.e.levelNow, proof: p.proof })), iv.targetLevel),
     weightTotal: iv.behaviours.reduce((t, b) => t + b.weight, 0),
     hypothetical: hypotheticalValue(unitsIn.map((u) => ({ before: u.reading?.before ?? null })), iv.metricTarget, iv.unitValue, iv.lowerIsBetter),
     courseCost, fullCost, valid, financial,
@@ -123,9 +132,9 @@ function flagsFor(
   team: boolean,
 ) {
   const out: { who: string; text: string }[] = [];
-  const late = (d: Date | null) => !!d && d.getTime() > iv.startDate.getTime() + 864e5;
+  const late = (d: Date | null, start = iv.startDate) => !!d && d.getTime() > start.getTime() + 864e5;
   for (const { name, e, opps, proof } of people) {
-    if (late(e.levelBeforeLockedAt)) out.push({ who: name, text: "Starting level was entered after the programme began." });
+    if (late(e.levelBeforeLockedAt, courseDateOf(iv, e))) out.push({ who: name, text: "The score and level before training were entered after the course, so they rest on older records." });
     const jump = opps.find((o) => o.blindRating && o.quality && o.quality - o.blindRating >= 2);
     if (jump) out.push({ who: name, text: `Superior’s own view was ${jump.blindRating} of 5, then ${jump.quality} of 5 after reading the submission.` });
     if (e.levelBefore != null && e.levelNow != null) {
@@ -142,8 +151,8 @@ function flagsFor(
       : `Also in “${o.otherTitle}” at the same time. Check that both programmes do not take credit for the same change.` });
   }
   for (const [id, who] of [...(team ? [["team", "Whole team"]] : people.map((p) => [p.e.id, p.name])), ["comparison", "Comparison group"]]) {
-    const m = slot(id);
-    if (late(m?.beforeLockedAt ?? null)) out.push({ who, text: "The value before training was entered after the programme began." });
+    const m = slot(id), e = people.find((p) => p.e.id === id)?.e;
+    if (late(m?.beforeLockedAt ?? null, e ? courseDateOf(iv, e) : iv.startDate)) out.push({ who, text: "The value before training was entered after the course." });
   }
   return out;
 }

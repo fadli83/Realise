@@ -22,6 +22,7 @@ const RESULTS: Tab[] = [
   { href: "/impact", label: "Isolation", icon: "scale" },
   { href: "/value", label: "Value", icon: "coin" },
 ];
+const SKILLS: Tab = { href: "/competency", label: "Competency", icon: "up" };
 const TABS: Record<string, Tab[]> = {
   employee: [
     { href: "/home", label: "Home", icon: "home" },
@@ -31,9 +32,10 @@ const TABS: Record<string, Tab[]> = {
     { href: "/review", label: "To review", icon: "check" },
     { href: "/my-team", label: "My team", icon: "people" },
   ],
-  sponsor: [{ href: "/overview", label: "Overview", icon: "chart" }, ...RESULTS, { href: "/reports", label: "Reports", icon: "doc" }],
+  sponsor: [{ href: "/overview", label: "Overview", icon: "chart" }, SKILLS, ...RESULTS, { href: "/reports", label: "Reports", icon: "doc" }],
   admin: [
     { href: "/overview", label: "Overview", icon: "chart" },
+    SKILLS,
     { href: "/interventions", label: "Plan", icon: "layers" },
     { href: "/tracking", label: "Tracking", icon: "check" },
     ...RESULTS,
@@ -67,7 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   {user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
                 </span>
                 <span className="font-medium">{user.name.split(" ")[0]}</span>
-                <span className="hidden text-mut lg:inline">{ROLE_NAME[user.role]} ·</span><span className="text-mut">Switch<span className="sr-only"> person</span></span>
+                <span className="hidden whitespace-nowrap text-mut min-[1400px]:inline">{ROLE_NAME[user.role]} ·</span><span className="text-mut">Switch<span className="sr-only"> person</span></span>
               </Link>
             )}
             </div>

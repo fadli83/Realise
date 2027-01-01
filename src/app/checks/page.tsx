@@ -88,10 +88,10 @@ export default async function ChecksPage() {
               <label className={L}>What needs correcting?
                 <select name="target" defaultValue="" className="field font-normal"><option value="" disabled>Choose…</option>
                   {iv.metricValues.map((m) => { const who = iv.enrolments.find((e) => e.id === m.slot)?.user.name ?? (m.slot === "team" ? "Whole team" : "Comparison group"); return [<option key={`b${m.id}`} value={`before:${m.slot}`}>{who}: value before, {numText(m.beforeValue)}</option>, m.afterValue != null && <option key={`a${m.id}`} value={`after:${m.slot}`}>{who}: value after, {numText(m.afterValue)}</option>]; })}
-                  {people.map((e) => [<option key={`l${e.id}`} value={`levelBefore:${e.id}`}>{e.user.name}: level before</option>, ...(e.reviewLockedAt ? [<option key={`n${e.id}`} value={`levelNow:${e.id}`}>{e.user.name}: level now</option>, <option key={`s${e.id}`} value={`trainingShare:${e.id}`}>{e.user.name}: share from training</option>, <option key={`c${e.id}`} value={`confidence:${e.id}`}>{e.user.name}: how sure</option>] : [])])}
+                  {people.map((e) => [<option key={`l${e.id}`} value={`levelBefore:${e.id}`}>{e.user.name}: level before</option>, ...e.startScores.map((x) => <option key={x.id} value={`score:${e.id}/${x.behaviourId}`}>{e.user.name}: score before, {iv.behaviours.find((b) => b.id === x.behaviourId)?.name}</option>), ...(e.reviewLockedAt ? [<option key={`n${e.id}`} value={`levelNow:${e.id}`}>{e.user.name}: level now</option>, <option key={`s${e.id}`} value={`trainingShare:${e.id}`}>{e.user.name}: share from training</option>, <option key={`c${e.id}`} value={`confidence:${e.id}`}>{e.user.name}: how sure</option>] : [])])}
                 </select>
               </label>
-              <label className={L}>Correct value<input name="value" type="number" step="any" className="field font-normal" /><span className="text-[14px] font-normal text-mut">For a level: 0 not yet at Skill, 1 Skill, 2 Advance, 3 Expert.</span></label>
+              <label className={L}>Correct value<input name="value" type="number" step="any" className="field font-normal" /><span className="text-[14px] font-normal text-mut">For a level: 0 not yet at Skill, 1 Skill, 2 Advance, 3 Expert. For a score: 1 to 5.</span></label>
               <label className={L}>Reason<input name="reason" className="field font-normal" /></label>
             </ActionForm>
           </Panel>

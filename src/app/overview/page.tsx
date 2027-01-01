@@ -5,6 +5,7 @@ import { LEVELS, categoryLabel } from "@/lib/constants";
 import { money, numText, pct } from "@/lib/calc";
 import { LatePanel } from "@/components/late-panel";
 import { fmtDate, plural } from "@/lib/format";
+import { scoreText } from "@/lib/competency";
 import { InterventionPicker } from "@/components/intervention-picker";
 import { Figures, LevelTrack, NoIntervention, PageHead, Panel } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
@@ -33,7 +34,7 @@ export default async function OverviewPage() {
 
   return (
     <main className="wrap py-6 sm:py-10">
-      <PageHead title={lv.reviewed ? `${lv.movedUp} of ${lv.total} ${lv.total === 1 ? "person has" : "people have"} moved up a level` : "No levels reviewed yet"}
+      <PageHead title={lv.reviewed ? `${lv.movedUp} of ${lv.total} trained ${lv.total === 1 ? "person has" : "people have"} moved up a level` : "No levels reviewed yet"}
         sub={<>{iv.businessProblem} {lv.unsupported > 0 && <b className="text-warn">{lv.unsupported} more moved up without verified evidence, so {lv.unsupported === 1 ? "it is" : "they are"} not counted.</b>}</>}>
         <InterventionPicker list={list} current={iv.id} />
       </PageHead>
@@ -52,12 +53,16 @@ export default async function OverviewPage() {
         </p>
       )}
 
+      {s.groups.filter((g) => !g.trained && g.startMissing.length > 0).map((g) => (
+        <p key={g.course.getTime()} className="mt-7 rounded-2xl bg-warn-soft px-4 py-3"><b>Before {fmtDate(g.course)}:</b> {g.startMissing.join(", ")} still {g.startMissing.length === 1 ? "needs" : "need"} a score from before the course. It cannot be collected fairly afterwards.</p>
+      ))}
+
       <div className="mt-9 grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Panel title="People and levels" intro="The superior confirms the level, before and after. Suggestions are prompts for you to consider, not decisions.">
+        <Panel title="People and levels" aside={<Link href="/competency" className="inline-flex min-h-11 items-center font-medium text-teal underline">See scores</Link>} intro="The superior confirms the level, before and after. Suggestions are prompts for you to consider, not decisions.">
           <ul>
             {s.rows.map((r) => (
               <li key={r.e.id} className="grid gap-3 border-t border-rule py-4 sm:grid-cols-[1fr_1.1fr] sm:gap-6">
-                <div><b className="text-[17px]">{r.name}</b><p className="text-[15px] text-mut">{r.verified} verified to standard</p><p className="mt-1 text-[15px]">{r.suggestion}</p></div>
+                <div><b className="text-[17px]">{r.name}</b><p className="text-[15px] text-mut">{r.trained ? `${r.verified} verified to standard${r.scores.change == null ? "" : `. Score ${scoreText(r.scores.before)} to ${scoreText(r.scores.after)}`}` : `Training on ${fmtDate(r.course)}`}</p><p className="mt-1 text-[15px]">{r.suggestion}</p></div>
                 <LevelTrack before={r.e.levelBefore} now={r.e.levelNow} target={iv.targetLevel} />
               </li>
             ))}
@@ -80,7 +85,7 @@ export default async function OverviewPage() {
           </Panel>
           <Panel title="About this intervention">
             <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
-              {[["Category", categoryLabel(iv.category)], ["L&D Owner", iv.owner.name], ["Business Sponsor", iv.sponsor.name], ["Data owner", iv.dataOwner.name], ["Started", fmtDate(iv.startDate)], ["Review date", fmtDate(iv.reviewDate)]].map(([k, x]) => <div key={k} className="contents"><dt className="text-mut">{k}</dt><dd>{x}</dd></div>)}
+              {[["Category", categoryLabel(iv.category)], ["L&D Owner", iv.owner.name], ["Business Sponsor", iv.sponsor.name], ["Data owner", iv.dataOwner.name], ["Course dates", s.groups.map((g) => fmtDate(g.course)).join(", ")], ["Levels reviewed", s.groups.map((g) => fmtDate(new Date(g.course.getTime() + iv.reviewDate.getTime() - iv.startDate.getTime()))).join(", ")]].map(([k, x]) => <div key={k} className="contents"><dt className="text-mut">{k}</dt><dd>{x}</dd></div>)}
             </dl>
           </Panel>
         </div>

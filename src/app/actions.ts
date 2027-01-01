@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { CATEGORIES, IMPACT_CLASSES, LEVELS, OTHER_FACTORS } from "@/lib/constants";
-import { inFuture, parseDate, plural, toInputDate } from "@/lib/format";
+import { fmtDate, inFuture, parseDate, plural, toInputDate } from "@/lib/format";
+import { courseDateOf, opensOn, reviewDateOf } from "@/lib/competency";
 import { PICK_COOKIE, getPolicy, loadFull, summarise, visibleTo } from "@/lib/data";
 import { resetSample } from "@/lib/sample";
 import { becomeUser, endSession, homeFor, openGroup, requireRole } from "@/lib/session";
@@ -114,15 +115,38 @@ export async function updateIntervention(_: FormState, fd: FormData): Act {
   if (!title) return fail("Enter the programme name.");
   if (!businessProblem) return fail("Describe the business problem this should help.");
   if (!reviewDate || reviewDate <= iv.startDate) return fail("The review date must be after the start date.");
+  const addDate = parseDate(text(fd, "addDate"));
+  if (add.length && (!addDate || addDate < iv.startDate)) return fail(`Choose the course date for the people you add, on or after ${fmtDate(iv.startDate)}.`);
   const people = await db.user.findMany({ where: { id: { in: add }, role: "employee", managerId: { not: null } } });
   if (people.length !== add.length) return fail("Everyone you add needs a superior. Set one in Setup first.");
   const from = toInputDate(iv.reviewDate), to = toInputDate(reviewDate);
   await db.$transaction([
-    db.intervention.update({ where: { id: iv.id }, data: { title, provider: text(fd, "provider", 200), businessProblem, reviewDate, enrolments: { create: people.map((p) => ({ userId: p.id })) } } }),
+    db.intervention.update({ where: { id: iv.id }, data: { title, provider: text(fd, "provider", 200), businessProblem, reviewDate, enrolments: { create: people.map((p) => ({ userId: p.id, courseDate: addDate })) } } }),
     ...(from !== to ? [audit(iv.id, user.name, "Review date", from, to)] : []),
     ...(people.length ? [audit(iv.id, user.name, "Participants added", plural(iv.enrolments.length, "person", "people"), people.map((p) => p.name).join(", "))] : []),
   ]);
   return done("Saved.");
+}
+
+/** Puts people in a group of their own by giving them another course date. */
+export async function setCourseDate(_: FormState, fd: FormData): Act {
+  const user = await requireRole("admin");
+  const iv = await loadFull(text(fd, "interventionId")), date = parseDate(text(fd, "courseDate"));
+  const ids = [...new Set(fd.getAll("enrolmentId").map(String))], people = iv?.enrolments.filter((e) => ids.includes(e.id)) ?? [];
+  if (!iv) return fail("This intervention was not found.");
+  if (!people.length) return fail("Choose at least one person.");
+  if (!date || date < iv.startDate) return fail(`Choose a date on or after ${fmtDate(iv.startDate)}, when the first group attended.`);
+  for (const e of people) {
+    const m = iv.metricValues.find((x) => x.slot === e.id), name = e.user.name;
+    if (e.reviewLockedAt || m?.afterValue != null) return fail(`${name} already has results after training, so the course date stays.`);
+    if (iv.opportunities.some((o) => o.enrolmentId === e.id && o.submittedAt)) return fail(`${name} already sent work done after training, so the course date stays.`);
+    if ((e.levelBeforeDate && e.levelBeforeDate > date) || (m && m.beforeDate > date)) return fail(`${name} has a record from before training that is later than this date.`);
+  }
+  await db.$transaction([
+    db.enrolment.updateMany({ where: { id: { in: people.map((e) => e.id) } }, data: { courseDate: date } }),
+    audit(iv.id, user.name, `Course date: ${people.map((e) => e.user.name).join(", ")}`, [...new Set(people.map((e) => fmtDate(courseDateOf(iv, e))))].join(", "), fmtDate(date)),
+  ]);
+  return done("Course date saved.");
 }
 
 /** Only for a programme set up by mistake. Once anything is recorded it stays, so a poor result cannot be removed. */
@@ -142,14 +166,16 @@ export async function removeIntervention(_: FormState, fd: FormData): Act {
 export async function addBehaviour(_: FormState, fd: FormData): Act {
   await requireRole("admin");
   const interventionId = text(fd, "interventionId"), name = text(fd, "name", 200), success = text(fd, "success"), evidenceNeeded = text(fd, "evidenceNeeded");
-  const weight = int(fd, "weight", 1, 100);
+  const weight = int(fd, "weight", 1, 100), followsId = text(fd, "followsId"), weeks = int(fd, "waitWeeks", 1, 26);
   if (!name || !success || !evidenceNeeded) return fail("Fill in the behaviour, what good looks like and the evidence needed.");
   if (!weight) return fail("Enter a weight from 1 to 100.");
   const iv = await db.intervention.findUnique({ where: { id: interventionId }, include: { behaviours: true } });
   if (!iv) return fail("Choose an intervention first.");
   const left = 100 - iv.behaviours.reduce((t, b) => t + b.weight, 0);
   if (weight > left) return fail(left > 0 ? `Only ${left}% is left. All weights together must be 100%.` : "The weights already total 100%. Remove a behaviour first.");
-  await db.behaviour.create({ data: { interventionId, name, success, evidenceNeeded, weight } });
+  if (followsId && !iv.behaviours.some((b) => b.id === followsId)) return fail("Choose the behaviour that comes first from the list.");
+  if (followsId && !weeks) return fail("Enter how many weeks must pass, from 1 to 26.");
+  await db.behaviour.create({ data: { interventionId, name, success, evidenceNeeded, weight, ...(followsId && weeks ? { followsId, waitDays: weeks * 7 } : {}) } });
   return done("Behaviour added.");
 }
 
@@ -157,6 +183,8 @@ export async function removeBehaviour(_: FormState, fd: FormData): Act {
   await requireRole("admin");
   const id = text(fd, "id");
   if (await db.opportunity.count({ where: { behaviourId: id } })) return fail("This behaviour already has planned or sent work, so it stays.");
+  if (await db.startScore.count({ where: { behaviourId: id } })) return fail("People are already scored on this behaviour, so it stays.");
+  if (await db.behaviour.count({ where: { followsId: id } })) return fail("Another behaviour waits for this one. Remove that one first.");
   await db.behaviour.deleteMany({ where: { id } });
   return done("Behaviour removed.");
 }
@@ -169,12 +197,14 @@ export async function planOpportunity(_: FormState, fd: FormData): Act {
   if (!behaviour) return fail("Choose a behaviour.");
   if (!ids.length) return fail("Choose at least one person.");
   if (!dueDate) return fail("Choose a date.");
-  if (dueDate < behaviour.intervention.startDate) return fail("The date must be on or after the start of the programme.");
   if (behaviour.intervention.behaviours.reduce((t, b) => t + b.weight, 0) !== 100) return fail("The behaviour weights must total 100% before you plan work.");
   const enrolments = await db.enrolment.findMany({
     where: { id: { in: ids }, interventionId: behaviour.interventionId, ...(user.role === "manager" ? { user: { managerId: user.id } } : {}) },
+    include: { user: true },
   });
   if (enrolments.length !== ids.length) return fail("Choose people from the list.");
+  const early = enrolments.find((e) => dueDate < courseDateOf(behaviour.intervention, e));
+  if (early) return fail(`${early.user.name} attends on ${fmtDate(courseDateOf(behaviour.intervention, early))}. Choose that date or later.`);
   await db.opportunity.createMany({ data: enrolments.map((e) => ({ interventionId: behaviour.interventionId, enrolmentId: e.id, behaviourId: behaviour.id, dueDate })) });
   return done(enrolments.length === 1 ? "Planned. They will see it on their home page." : `Planned for ${enrolments.length} people.`);
 }
@@ -198,6 +228,16 @@ export async function markNotEligible(_: FormState, fd: FormData): Act {
 
 // ---------- Step 3: employee sends what they did. No result numbers here. ----------
 
+/** Work counts from the person's own course date, and some behaviours need time to pass first. */
+async function tooSoon(iv: { startDate: Date; reviewDate: Date }, e: { id: string; courseDate: Date | null }, b: { id: string; name: string; weight: number; followsId: string; waitDays: number }, doneOn: Date) {
+  if (doneOn < courseDateOf(iv, e)) return `Your course is on ${fmtDate(courseDateOf(iv, e))}. Only work from that day on counts here.`;
+  if (!b.followsId) return null;
+  const first = await db.behaviour.findUnique({ where: { id: b.followsId }, include: { opportunities: { where: { enrolmentId: e.id } } } });
+  const from = opensOn(b, first?.opportunities ?? [], e.id);
+  if (!from) return `Send “${first?.name ?? "the step before"}” first. This one starts ${b.waitDays} days after it.`;
+  return doneOn < from ? `This needs ${b.waitDays} days after “${first?.name}”, so the date must be ${fmtDate(from)} or later.` : null;
+}
+
 export async function submitApplication(_: FormState, fd: FormData): Act {
   const user = await requireRole("employee");
   const id = text(fd, "opportunityId");
@@ -212,15 +252,17 @@ export async function submitApplication(_: FormState, fd: FormData): Act {
     compliant: null, quality: null, decidedAt: null,
   };
   if (id) {
-    const o = await db.opportunity.findFirst({ where: { id, enrolment: { userId: user.id } }, include: { intervention: true } });
+    const o = await db.opportunity.findFirst({ where: { id, enrolment: { userId: user.id } }, include: { intervention: true, enrolment: true, behaviour: true } });
     if (!o) return fail("This was not found.");
-    if (doneOn < o.intervention.startDate) return fail("The date must be after the programme started.");
+    const no = await tooSoon(o.intervention, o.enrolment, o.behaviour, doneOn);
+    if (no) return fail(no);
     const r = await db.opportunity.updateMany({ where: { id, status: { in: ["planned", "revision"] } }, data });
     if (!r.count) return fail("You have already sent this one.");
   } else {
     const b = await db.behaviour.findFirst({ where: { id: text(fd, "behaviourId"), intervention: { enrolments: { some: { userId: user.id } } } }, include: { intervention: { include: { enrolments: { where: { userId: user.id } } } } } });
     if (!b) return fail("Choose which behaviour you used.");
-    if (doneOn < b.intervention.startDate) return fail("The date must be after the programme started.");
+    const no = await tooSoon(b.intervention, b.intervention.enrolments[0], b, doneOn);
+    if (no) return fail(no);
     await db.opportunity.create({ data: { ...data, interventionId: b.interventionId, enrolmentId: b.intervention.enrolments[0].id, behaviourId: b.id, dueDate: doneOn, planned: false } });
   }
   revalidatePath("/", "layout");
@@ -233,15 +275,24 @@ const ownPerson = (managerId: string) => ({ user: { managerId } });
 
 export async function lockStartLevel(_: FormState, fd: FormData): Act {
   const user = await requireRole("manager");
-  const level = int(fd, "level", 0, 3), source = text(fd, "source", 300), date = parseDate(text(fd, "date"));
-  if (level == null) return fail("Choose the level before training.");
-  if (!source) return fail("Say where this level comes from, such as the last competency assessment.");
-  if (!date) return fail("Choose the date of that record.");
-  const e = await db.enrolment.findFirst({ where: { id: text(fd, "enrolmentId"), ...ownPerson(user.id) }, include: { intervention: true } });
+  const problem = text(fd, "problem", 500), level = int(fd, "level", 0, 3), source = text(fd, "source", 300), date = parseDate(text(fd, "date"));
+  if (!problem) return fail("Name the problem they worked on.");
+  if (!source) return fail("Say which record you used, such as the original report.");
+  if (!date) return fail("Choose the date of that problem.");
+  const e = await db.enrolment.findFirst({ where: { id: text(fd, "enrolmentId"), ...ownPerson(user.id) }, include: { intervention: { include: { behaviours: true } } } });
   if (!e) return fail("This person was not found in your team.");
-  if (date > e.intervention.startDate) return fail("The record must be dated on or before the start of the programme.");
-  const r = await db.enrolment.updateMany({ where: { id: e.id, levelBeforeLockedAt: null }, data: { levelBefore: level, levelBeforeSource: source, levelBeforeDate: date, levelBeforeLockedAt: new Date() } });
-  return r.count ? done("Starting level locked.") : fail("The starting level is already locked.");
+  const course = courseDateOf(e.intervention, e), behaviours = e.intervention.behaviours;
+  if (date > course) return fail(`The problem must be from before the course on ${fmtDate(course)}.`);
+  if (behaviours.reduce((t, b) => t + b.weight, 0) !== 100) return fail("L&D has not finished the behaviours yet, so there is nothing to score.");
+  // 0 = the record does not show it. Kept out of the comparison instead of counting as a low score.
+  const scores = behaviours.map((b) => ({ behaviourId: b.id, score: int(fd, `score_${b.id}`, 0, 5) }));
+  if (scores.some((s) => s.score == null)) return fail("Score every behaviour. Choose “Cannot tell” if the record does not show it.");
+  if (scores.every((s) => s.score === 0)) return fail("Choose a problem whose record shows at least one behaviour.");
+  if (level == null) return fail("Choose the level before training.");
+  const r = await db.enrolment.updateMany({ where: { id: e.id, levelBeforeLockedAt: null }, data: { startProblem: problem, levelBefore: level, levelBeforeSource: source, levelBeforeDate: date, levelBeforeLockedAt: new Date() } });
+  if (!r.count) return fail("This is already locked.");
+  await db.startScore.createMany({ data: scores.filter((s) => s.score).map((s) => ({ enrolmentId: e.id, behaviourId: s.behaviourId, score: s.score as number })) });
+  return done("Score and level before training locked.");
 }
 
 /** The superior's own view is saved before the submission is shown. */
@@ -284,7 +335,8 @@ export async function lockReview(_: FormState, fd: FormData): Act {
   const e = await db.enrolment.findFirst({ where: { id: text(fd, "enrolmentId"), ...ownPerson(user.id) }, include: { intervention: true } });
   if (!e) return fail("This person was not found in your team.");
   if (!e.levelBeforeLockedAt) return fail("Lock the level before training first.");
-  if (e.intervention.reviewDate.getTime() > Date.now() + 864e5) return fail("The review opens on the review date.");
+  const opens = reviewDateOf(e.intervention, e);
+  if (opens.getTime() > Date.now() + 864e5) return fail(`The review opens on ${fmtDate(opens)}.`);
   if (levelNow == null) return fail("Choose the level you see now.");
   if (!note) return fail("Write one line on what you saw them do.");
   if (share == null) return fail("Enter how much of the change came from training, from 0 to 100.");
@@ -310,7 +362,7 @@ export async function saveMetric(_: FormState, fd: FormData): Act {
   if (!iv) return fail("This intervention was not found.");
   if (iv.dataOwnerId !== user.id) return fail("Only the named data owner can enter these numbers.");
   const slot = text(fd, "slot"), phase = text(fd, "phase"), value = num(fd, "value"), source = text(fd, "source", 300), date = parseDate(text(fd, "date"));
-  const person = iv.enrolments.find((e) => e.id === slot);
+  const person = iv.enrolments.find((e) => e.id === slot), course = person ? courseDateOf(iv, person) : iv.startDate;
   const valid = slot === "comparison" || (iv.metricScope === "team" ? slot === "team" : !!person);
   if (!valid) return fail("Choose a row from the list.");
   if (value == null) return fail("Enter the number.");
@@ -320,7 +372,7 @@ export async function saveMetric(_: FormState, fd: FormData): Act {
   if (phase === "before") {
     const isEstimate = fd.get("isEstimate") === "on";
     if (!source && !isEstimate) return fail("Name the record this came from, or tick that it is an estimate.");
-    if (date > iv.startDate) return fail("The value before training must be dated on or before the start date.");
+    if (date > course) return fail(`The value before training must be dated ${fmtDate(course)} or earlier.`);
     if (await db.metricValue.findUnique({ where: { interventionId_slot: { interventionId: iv.id, slot } } })) return fail("This value is already locked.");
     await db.metricValue.create({
       data: { interventionId: iv.id, slot, kind: person ? "person" : slot, enrolmentId: person?.id ?? null, beforeValue: value, beforeSource: source, beforeDate: date, beforeIsEstimate: isEstimate },
@@ -328,7 +380,9 @@ export async function saveMetric(_: FormState, fd: FormData): Act {
     return done("Saved and locked.");
   }
   if (!source) return fail("Name the record this came from.");
-  if (date <= iv.startDate) return fail("The value after training must be dated after the start date.");
+  if (date <= course) return fail(`The value after training must be dated after ${fmtDate(course)}.`);
+  const last = new Date(Math.max(...iv.enrolments.map((e) => courseDateOf(iv, e).getTime())));
+  if (slot === "comparison" && iv.comparisonKind === "waiting" && date >= last) return fail(`The comparison group attends on ${fmtDate(last)}. Their value must be from before that day.`);
   // The random spot-check is drawn here, when the claim is made, so nobody can know in advance.
   const policy = await getPolicy();
   const drawn = slot !== "comparison" && crypto.getRandomValues(new Uint32Array(1))[0] % 100 < policy.spotCheckPercent;
@@ -342,9 +396,16 @@ export async function saveMetric(_: FormState, fd: FormData): Act {
 export async function saveAssessment(_: FormState, fd: FormData): Act {
   const { user, iv } = await assessable(fd, "admin", "sponsor");
   if (!iv) return fail("This intervention was not found.");
-  const credible = text(fd, "credible") === "yes", reason = text(fd, "comparisonReason");
+  const answer = text(fd, "credible"), credible = answer === "yes" || answer === "waiting", reason = text(fd, "comparisonReason");
+  if (!["yes", "waiting", "no"].includes(answer)) return fail("Say whether there is a credible comparison group.");
+  if (answer === "waiting") {
+    const dates = iv.enrolments.map((e) => courseDateOf(iv, e).getTime()), last = new Date(Math.max(...dates));
+    if (iv.metricScope === "team" || last.getTime() === Math.min(...dates)) return fail("This needs a result for each person and a second group with a later course date.");
+    const m = await db.metricValue.findUnique({ where: { interventionId_slot: { interventionId: iv.id, slot: "comparison" } } });
+    if (m?.afterDate && m.afterDate >= last) return fail("The comparison value after training is from after that group attended, so it cannot be used.");
+  }
   if (!reason) return fail("Explain why you chose this, so others can judge it.");
-  const data = { comparisonCredible: credible, comparisonReason: reason, assumptions: text(fd, "assumptions"), limitations: text(fd, "limitations") };
+  const data = { comparisonCredible: credible, comparisonKind: answer === "waiting" ? "waiting" : "", comparisonReason: reason, assumptions: text(fd, "assumptions"), limitations: text(fd, "limitations") };
   const label = (c: boolean) => (c ? "Comparison group" : "Superior’s estimate");
   await db.$transaction([
     db.intervention.update({ where: { id: iv.id }, data }),
@@ -468,6 +529,16 @@ export async function correctLocked(_: FormState, fd: FormData): Act {
     await db.$transaction([
       db.metricValue.update({ where: { id: m.id }, data: { ...(field === "before" ? { beforeValue: value } : { afterValue: value, afterById: user.id }), ...(slot === "comparison" ? {} : { checkStatus: "open", checkReason: "corrected" }) } }),
       audit(iv.id, user.name, `${who}: value ${field} training`, String(old), String(value), reason),
+    ]);
+    return done("Corrected. Both values stay in the change record.");
+  }
+  if (field === "score") {
+    const [enrolmentId, behaviourId] = slot.split("/"), person = iv.enrolments.find((x) => x.id === enrolmentId), row = person?.startScores.find((x) => x.behaviourId === behaviourId);
+    if (!person || !row) return fail("There is no locked value to correct.");
+    if (!Number.isInteger(value) || value < 1 || value > 5) return fail("Enter a score from 1 to 5.");
+    await db.$transaction([
+      db.startScore.update({ where: { id: row.id }, data: { score: value } }),
+      audit(iv.id, user.name, `${person.user.name}: score before training, “${iv.behaviours.find((b) => b.id === behaviourId)?.name}”`, String(row.score), String(value), reason),
     ]);
     return done("Corrected. Both values stay in the change record.");
   }

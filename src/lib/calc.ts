@@ -91,6 +91,8 @@ export type UnitIn = {
   checkedAmount: number | null;
   /** "open" = another programme claimed the same saving first; "theirs" = L&D gave it to that programme */
   overlap?: "open" | "theirs" | null;
+  /** This person is in the comparison group, so the superior's estimate is used for them instead. */
+  ownEstimate?: boolean;
 };
 export type ValueIn = {
   units: UnitIn[];
@@ -145,7 +147,7 @@ export function valueOf(v: ValueIn) {
     const change = improvement(u.reading, v.lowerIsBetter);
     const out: UnitOut = { id: u.id, label: u.label, change, effect: null, amount: null, counted: 0, hold: null, large: false };
     if (change == null) return { ...out, hold: "no_result" };
-    if (method === "comparison") out.effect = change - (control as number);
+    if (method === "comparison" && !u.ownEstimate) out.effect = change - (control as number);
     else if (change <= 0) out.effect = change;
     else if (u.factor == null) return { ...out, hold: "waiting_superior" };
     else out.effect = change * u.factor;
@@ -171,8 +173,11 @@ export function valueOf(v: ValueIn) {
   const changes = units.map((u) => u.change).filter((x): x is number => x != null);
   const effects = units.map((u) => u.effect).filter((x): x is number => x != null);
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const compared = units.filter((u, i) => method === "comparison" && !v.units[i].ownEstimate);
   return {
     method,
+    comparedChange: avg(compared.map((u) => u.change).filter((x): x is number => x != null)),
+    comparedEffect: avg(compared.map((u) => u.effect).filter((x): x is number => x != null)),
     known: effects.length,
     control,
     units,

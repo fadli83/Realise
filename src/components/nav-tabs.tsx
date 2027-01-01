@@ -8,6 +8,7 @@ export type Tab = { href: string; label: string; icon: keyof typeof ICONS };
 const ICONS = {
   home: "M3 11l9-8 9 8M5 10v10h14V10",
   plus: "M12 5v14M5 12h14",
+  up: "M4 20h4v-5h5v-5h5V5M14 5h4v4",
   check: "M5 13l4 4L19 7",
   chart: "M5 20V11M12 20V4M19 20v-6",
   doc: "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6",

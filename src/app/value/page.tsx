@@ -39,13 +39,13 @@ export default async function ValuePage() {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Panel title="ROI">
             <dl className="grid gap-2.5 text-[16px] tabular-nums">
-              {[["Validated benefit", s.valid.state === "valid" && s.financial ? rm(s.valid.amount) : "—"], ["Training cost", rm(s.courseCost)], ...(s.fullCost !== s.courseCost ? [["Paid time in class", rm(s.fullCost - s.courseCost)], ["Total cost", rm(s.fullCost)]] : [])].map(([k, x]) => <div key={k} className="flex justify-between border-b border-rule pb-2"><dt>{k}</dt><dd>{x}</dd></div>)}
+              {[["Validated benefit", s.valid.state === "valid" && s.financial ? rm(s.valid.amount) : "—"], [`Training cost (${s.trained} trained)`, rm(s.courseCost)], ...(s.fullCost !== s.courseCost ? [["Paid time in class", rm(s.fullCost - s.courseCost)], ["Total cost", rm(s.fullCost)]] : [])].map(([k, x]) => <div key={k} className="flex justify-between border-b border-rule pb-2"><dt>{k}</dt><dd>{x}</dd></div>)}
               <div className="flex justify-between text-[19px] font-bold"><dt>ROI</dt><dd>{pct(s.roi, true)}</dd></div>
               <div className="flex justify-between border-t border-rule pt-2.5"><dt>Benefit-cost ratio (BCR)</dt><dd className="font-semibold">{ratioText(s.bcr)}</dd></div>
               <div className="flex justify-between"><dt>Payback</dt><dd className="font-semibold">{paybackText(s.payback)}</dd></div>
               {s.fullCost !== s.courseCost && <div className="flex justify-between text-mut"><dt>ROI without paid class time</dt><dd>{pct(s.roiCourseOnly, true)}</dd></div>}
             </dl>
-            <p className="mt-3 text-[14px] text-mut">ROI = (validated benefit − total cost) ÷ total cost. BCR = validated benefit ÷ total cost. Payback assumes the benefit comes in evenly over the 12 months. Every participant’s cost counts, even if their result does not.</p>
+            <p className="mt-3 text-[14px] text-mut">ROI = (validated benefit − total cost) ÷ total cost. BCR = validated benefit ÷ total cost. Payback assumes the benefit comes in evenly over the 12 months. Everyone who attended counts as a cost, even if their result does not.</p>
           </Panel>
           <Panel title="Kind of impact" intro={`${iv.unitValue == null ? "No RM value is set for this result." : `One unit (${iv.metricUnit}) is worth ${rm(iv.unitValue)} a month. ${iv.unitValueBasis}`}`}>
             <ActionForm key={iv.id} action={saveImpact} submit="Save" hidden={{ interventionId: iv.id }}>

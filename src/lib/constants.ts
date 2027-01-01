@@ -11,7 +11,7 @@ export const ROLE_NAME: Record<string, string> = {
 // Competency levels, the main outcome. 0 = has not reached Skill yet.
 export const LEVELS = ["Not yet at Skill", "Skill", "Advance", "Expert"] as const;
 export const LEVEL_MEANING = [
-  "Has been trained, but cannot do it alone at work yet",
+  "Cannot do it alone at work yet",
   "Does routine work alone, to the agreed standard",
   "Handles new or difficult cases, and helps others",
   "Sets the standard, teaches others and improves how it is done",

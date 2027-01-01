@@ -24,7 +24,7 @@ export default async function NewInterventionPage() {
               <label className={L}>Who runs it?<input name="provider" className="field font-normal" placeholder="e.g. In-house L&D" /></label>
               <label className={L}>What business problem should it help?<textarea name="businessProblem" rows={2} className="field font-normal" placeholder="e.g. Teams lose time searching for inspection records" /></label>
               <div className="grid gap-5 sm:grid-cols-2">
-                <label className={L}>Start date<input type="date" name="startDate" defaultValue={toInputDate(today)} className="field font-normal" /></label>
+                <label className={L}>Course date<input type="date" name="startDate" defaultValue={toInputDate(today)} className="field font-normal" /><span className={H}>Two groups? Use the earlier date. You can set the later one next.</span></label>
                 <label className={L}>Review date<input type="date" name="reviewDate" defaultValue={toInputDate(review)} className="field font-normal" /><span className={H}>90 days later is filled in.</span></label>
               </div>
             </div>

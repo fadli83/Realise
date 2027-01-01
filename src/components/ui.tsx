@@ -93,6 +93,24 @@ export function Choices({ name, legend, hint, options, value }: { name: string; 
   );
 }
 
+/** One short row of 1 to 5 for each behaviour, so scoring four behaviours takes four taps. */
+export function Scale({ name, legend, hint, words }: { name: string; legend: string; hint?: string; words: readonly string[] }) {
+  return (
+    <fieldset className="border-t border-rule pt-3.5">
+      <legend className="float-left w-full text-[16px] font-semibold">{legend}</legend>
+      {hint && <p className="clear-both text-[14px] text-mut">{hint}</p>}
+      <div className="clear-both grid grid-cols-5 gap-1.5 pt-2 sm:max-w-lg">
+        {[1, 2, 3, 4, 5].map((v) => (
+          <label key={v} className="grid min-h-12 cursor-pointer place-items-center rounded-xl border border-rule text-[17px] font-semibold has-[:checked]:border-teal has-[:checked]:bg-teal has-[:checked]:text-bg has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal">
+            <input type="radio" name={name} value={v} className="sr-only" /><span>{v}<span className="sr-only">, {words[v]}</span></span>
+          </label>
+        ))}
+      </div>
+      <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-mut"><input type="radio" name={name} value={0} className="h-4 w-4 accent-[var(--teal)]" />Cannot tell from the record</label>
+    </fieldset>
+  );
+}
+
 export function Checks({ name, legend, hint, options }: { name: string; legend: string; hint?: string; options: readonly (readonly [string, string])[] }) {
   return (
     <fieldset>

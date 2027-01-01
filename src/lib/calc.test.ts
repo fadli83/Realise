@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { adoption, adoptionByMonth, behaviourQuality, benefitCostRatio, estimateFactor, hypotheticalValue, levelSummary, paybackMonths, paybackText, ratioText, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
 import { lateItems, type LateIn } from "./alerts";
+import { courseDateOf, groupScores, guideSays, personScores, reviewDateOf, stageOf, trainedAgainstWaiting, withRealDueDates } from "./competency";
+import { progressOf, teamGoal } from "./progress";
 import { findOverlaps, overlapFor, type ClaimIn } from "./overlap";
 import { CATEGORIES, METRICS } from "./constants";
 
@@ -154,9 +156,9 @@ test("a saving held for overlap adds nothing to the estimate", () => {
 });
 
 test("late work is grouped by who can act", () => {
-  const person = (id: string, o = {}) => ({ id, user: { name: id, manager: { name: "Boss" } }, levelBeforeLockedAt: day(1), reviewLockedAt: null, ...o });
+  const person = (id: string, o = {}) => ({ id, user: { name: id, manager: { name: "Boss" } }, levelBeforeLockedAt: day(1) as Date | null, reviewLockedAt: null, courseDate: null, ...o });
   const iv: LateIn = {
-    startDate: day(1), reviewDate: day(50), metricScope: "person", comparisonCredible: false, dataOwner: { name: "Data" }, behaviours: [{ id: "b", name: "Ask why" }],
+    startDate: day(1), reviewDate: day(50), metricScope: "person", comparisonCredible: false, comparisonKind: "", dataOwner: { name: "Data" }, behaviours: [{ id: "b", name: "Ask why" }],
     enrolments: [person("Ann"), person("Ben"), person("Cat", { levelBeforeLockedAt: null })],
     opportunities: [
       { enrolmentId: "Ann", behaviourId: "b", status: "planned", dueDate: day(57), submittedAt: null, decidedAt: null },
@@ -166,8 +168,60 @@ test("late work is grouped by who can act", () => {
     metricValues: [{ slot: "Ann", afterValue: 2 }, { slot: "Ben", afterValue: null }, { slot: "Cat", afterValue: 1 }],
   };
   assert.deepEqual(lateItems(iv, day(60)).map((l) => [l.who, l.what, l.about.join(), l.days]), [
-    ["Boss", "Record the starting level", "Cat", 59], ["Boss", "Confirm the level now", "Ann,Ben", 10],
+    ["Boss", "Record the score and level before training", "Cat", 59], ["Boss", "Confirm the level now", "Ann,Ben", 10],
     ["Data", "Enter the value after training", "Ben", 10], ["Ann", "Send planned work", "Ask why", 3],
   ]);
   assert.deepEqual(lateItems(iv, day(1)), []);
+});
+
+const beh = (id: string, weight: number, followsId = "", waitDays = 0) => ({ id, name: id, weight, followsId, waitDays });
+const work = (behaviourId: string, o = {}) => ({ enrolmentId: "e", behaviourId, status: "verified", dueDate: day(10), doneOn: day(10) as Date | null, quality: 4 as number | null, ...o });
+
+test("the change compares only behaviours scored both times", () => {
+  const b = [beh("fix", 75), beh("track", 25)];
+  const s = personScores(b, [{ behaviourId: "fix", score: 2 }, { behaviourId: "track", score: 1 }], [work("fix"), work("fix", { quality: 5 }), work("track", { status: "submitted", quality: null })], () => "later");
+  assert.deepEqual([s.both, s.before, s.after, s.change, s.rows[1].note], [1, 2, 4.5, 2.5, "later"]);
+  near(s.startOnly, 1.75);
+  assert.equal(personScores(b, [], [work("fix")], () => "").change, null);
+  const full = personScores(b, [{ behaviourId: "fix", score: 2 }, { behaviourId: "track", score: 2 }], [work("fix"), work("track", { quality: 2 })], () => "");
+  near(full.after, 3.5);
+});
+
+test("tracking a fix is not due until the weeks have passed", () => {
+  const b = [beh("fix", 75), beh("track", 25, "fix", 28)], planned = work("track", { status: "planned", doneOn: null, quality: null, dueDate: day(15) });
+  const due = (fix: object | null, now: Date, p = planned) => { const o = withRealDueDates(b, [...(fix ? [work("fix", fix)] : []), p], now).at(-1)!; return [o.dueDate.getTime(), o.waits]; };
+  assert.deepEqual(due({}, day(20)), [day(38).getTime(), true]);
+  assert.deepEqual(due({}, day(38)), [day(38).getTime(), false]);
+  assert.deepEqual(due(null, day(20)), [day(48).getTime(), true]); // no fix yet
+  assert.deepEqual(due({}, day(20), { ...planned, dueDate: day(60) }), [day(60).getTime(), true]);
+});
+
+test("groups, stages and the untrained comparison follow the course date", () => {
+  const iv = { startDate: day(1), reviewDate: day(91) };
+  assert.equal(courseDateOf(iv, { courseDate: null }).getTime(), day(1).getTime());
+  assert.equal(reviewDateOf(iv, { courseDate: day(31) }).getTime(), day(121).getTime());
+  const b = [beh("fix", 100)], a = personScores(b, [{ behaviourId: "fix", score: 2 }], [work("fix")], () => ""), w = personScores(b, [{ behaviourId: "fix", score: 3 }], [], () => "");
+  const at = (now: Date) => [{ name: "A", course: day(1), scores: a }, { name: "W", course: day(31), scores: w }].map((p) => ({ ...p, stage: stageOf(p.course, now, false, p.scores), startDone: true, levelUp: false }));
+  assert.deepEqual(at(day(20)).map((p) => p.stage), ["early", "waiting"]);
+  assert.deepEqual(trainedAgainstWaiting(at(day(20))), { trained: 4, waiting: 3, behaviours: 1 });
+  assert.equal(trainedAgainstWaiting(at(day(31))), null); // they attend, so they stop being a comparison
+  const g = groupScores(at(day(20)), day(20));
+  assert.deepEqual(g.map((x) => [x.trained, x.before, x.after, x.startOnly]), [[true, 2, 4, 2], [false, null, null, 3]]);
+  assert.match(guideSays(a), /fits Advance if/);
+  assert.match(guideSays(w), /No verified work/);
+});
+
+test("people in the comparison group use their superior's estimate", () => {
+  const v = val({ units: [unit(), unit({ id: "w", ownEstimate: true, factor: 0.5 })], comparison: { credible: true, reading: { before: 10, beforeIsEstimate: false, beforeSource: "l", after: 8, afterSource: "l" } } });
+  assert.deepEqual(v.units.map((u) => u.effect), [4, 3]);
+  assert.equal(v.comparedEffect, 4);
+});
+
+test("badges and the team goal reward proof, not activity", () => {
+  const steps = [{ id: "a" }, { id: "b" }], w = (behaviourId: string, o = {}) => ({ behaviourId, status: "verified", compliant: true as boolean | null, evidence: "file", doneOn: day(20) as Date | null, ...o });
+  const earned = (x: ReturnType<typeof w>[]) => progressOf(steps, x, day(1)).badges.map((b) => b.earned);
+  assert.deepEqual(earned([w("a", { status: "submitted", compliant: null }), w("a", { evidence: " " }), w("b", { compliant: false })]), [false, false, false]);
+  assert.deepEqual(earned([w("a")]), [true, false, false]);
+  assert.deepEqual(earned([w("a"), w("b", { doneOn: day(61) })]), [true, true, true]);
+  assert.deepEqual(teamGoal(steps, [[w("a"), w("a"), w("a")], [w("b")]]), { done: 2, of: 4 }); // three entries for one behaviour count once
 });

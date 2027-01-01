@@ -3,7 +3,8 @@ import { getCurrentUser } from "@/lib/session";
 import { getPolicy, pickIntervention, summarise } from "@/lib/data";
 import { LEVELS, categoryLabel } from "@/lib/constants";
 import { money, numText, pct } from "@/lib/calc";
-import { fmtDate } from "@/lib/format";
+import { LatePanel } from "@/components/late-panel";
+import { fmtDate, plural } from "@/lib/format";
 import { InterventionPicker } from "@/components/intervention-picker";
 import { Figures, LevelTrack, NoIntervention, PageHead, Panel } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
@@ -21,7 +22,7 @@ export default async function OverviewPage() {
   const withAfter = v.units.filter((u) => u.change != null).length;
 
   const steps: { who: string; what: string; state: string; ok: boolean; href?: string }[] = [
-    { who: "L&D Owner", what: "Set up the intervention", state: `${iv.enrolments.length} participants, one result to move`, ok: true },
+    { who: "L&D Owner", what: "Set up the intervention", state: `${plural(iv.enrolments.length, "participant")}, one result to move`, ok: true },
     { who: "L&D Owner", what: "Agree behaviours and plan the work", state: `Weights total ${s.weightTotal}%, ${counted.length} planned or added`, ok: s.weightTotal === 100 && counted.length > 0, href: admin ? "/interventions/plan" : undefined },
     { who: "Employee", what: "Use it at work and send evidence", state: `${sent} of ${counted.length} sent`, ok: counted.length > 0 && sent === counted.length },
     { who: "Superior", what: "Verify the work and confirm the level", state: `${decided} of ${sent} decided, ${lv.reviewed} of ${lv.total} levels reviewed`, ok: sent > 0 && decided === sent && lv.reviewed === lv.total, href: admin ? "/tracking" : undefined },
@@ -44,6 +45,13 @@ export default async function OverviewPage() {
         { label: "ROI, validated by Finance", value: pct(s.roi, true), note: s.roi != null ? `12-month projection on ${money(s.valid.amount, policy.currency)}` : s.financial && v.estimated > 0 ? `Estimate of ${money(v.estimated, policy.currency)} not validated` : "No validated benefit" },
       ]} />
 
+      {admin && s.checksOpen + s.overlapsOpen > 0 && (
+        <p className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-3">
+          <span>{[s.checksOpen && `${plural(s.checksOpen, "result")} waiting for a spot-check`, s.overlapsOpen && `${plural(s.overlapsOpen, "saving")} claimed by two programmes`].filter(Boolean).join(", ")}. The RM is not counted until you check.</span>
+          <Link href="/checks" className="btn-outline">Open Checks</Link>
+        </p>
+      )}
+
       <div className="mt-9 grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
         <Panel title="People and levels" intro="The superior confirms the level, before and after. Suggestions are prompts for you to consider, not decisions.">
           <ul>
@@ -56,6 +64,7 @@ export default async function OverviewPage() {
           </ul>
         </Panel>
         <div className="grid gap-6">
+          <LatePanel items={s.late} title={`Overdue in ${iv.title}`} />
           <Panel title="Where we are">
             <ol>
               {steps.map((x, i) => (

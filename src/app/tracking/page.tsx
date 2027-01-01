@@ -2,7 +2,8 @@ import { getCurrentUser } from "@/lib/session";
 import { getPolicy, pickIntervention, summarise } from "@/lib/data";
 import { QUALITY } from "@/lib/constants";
 import { pct } from "@/lib/calc";
-import { fmtDate } from "@/lib/format";
+import { MonthBars } from "@/components/month-bars";
+import { fmtDate, today } from "@/lib/format";
 import { InterventionPicker } from "@/components/intervention-picker";
 import { Figures, NoIntervention, PageHead, Panel, StatusChip, Table } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
@@ -25,10 +26,15 @@ export default async function TrackingPage() {
         { label: "Waiting for a superior", value: String(waiting), note: waiting === 1 ? "submission" : "submissions" },
       ]} />
       <div className="mt-9 grid gap-6">
+        {s.months.length > 0 && (
+          <Panel title="Month by month" intro="Due tasks, by the month they were due. It shows whether people keep using the skill after the training.">
+            <MonthBars rows={s.months} />
+          </Panel>
+        )}
         <Panel title="By behaviour">
-          <Table head={["Behaviour", "Weight", "Average quality", "Verified", "Due or sent"]} rows={iv.behaviours.map((b) => {
+          <Table label="Results by behaviour" head={["Behaviour", "Weight", "Average quality", "Verified", "Due or sent"]} rows={iv.behaviours.map((b) => {
             const o = iv.opportunities.filter((x) => x.behaviourId === b.id);
-            return [<b key="n">{b.name}</b>, `${b.weight}%`, pct(q.rows.find((r) => r.id === b.id)?.average ?? null), o.filter((x) => x.status === "verified").length, o.filter((x) => x.submittedAt || x.dueDate <= new Date()).length];
+            return [<b key="n">{b.name}</b>, `${b.weight}%`, pct(q.rows.find((r) => r.id === b.id)?.average ?? null), o.filter((x) => x.status === "verified").length, o.filter((x) => x.submittedAt || x.dueDate <= today()).length];
           })} />
         </Panel>
         <Panel title="What people sent">

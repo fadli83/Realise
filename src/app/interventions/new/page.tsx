@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createIntervention } from "@/app/actions";
 import { LEVELS, LEVEL_MEANING, ROLE_NAME } from "@/lib/constants";
-import { toInputDate } from "@/lib/format";
+import { toInputDate, today as todayMY } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { MetricFields } from "@/components/metric-fields";
 import { Checks, Choices, H, L, PageHead, Panel } from "@/components/ui";
@@ -12,7 +12,7 @@ export default async function NewInterventionPage() {
   const user = await getCurrentUser();
   if (user?.role !== "admin") return <WrongRole need="L&D" />;
   const users = await db.user.findMany({ orderBy: { name: "asc" } });
-  const today = new Date(), review = new Date(today.getTime() + 90 * 864e5);
+  const today = todayMY(), review = new Date(today.getTime() + 90 * 864e5);
   return (
     <main className="wrap py-6 sm:py-10">
       <div className="mx-auto max-w-[780px]">
@@ -21,7 +21,7 @@ export default async function NewInterventionPage() {
           <Panel title="Programme">
             <div className="grid gap-5">
               <label className={L}>Programme name<input name="title" className="field font-normal" placeholder="e.g. Records management" /></label>
-              <label className={L}>Who runs it? <input name="provider" className="field font-normal" placeholder="e.g. In-house L&D" /></label>
+              <label className={L}>Who runs it?<input name="provider" className="field font-normal" placeholder="e.g. In-house L&D" /></label>
               <label className={L}>What business problem should it help?<textarea name="businessProblem" rows={2} className="field font-normal" placeholder="e.g. Teams lose time searching for inspection records" /></label>
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className={L}>Start date<input type="date" name="startDate" defaultValue={toInputDate(today)} className="field font-normal" /></label>

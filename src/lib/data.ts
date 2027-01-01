@@ -1,7 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "./db";
-import { adoption, behaviourQuality, benefitCostRatio, estimateFactor, hasProof, hypotheticalValue, improvement, levelSummary, paybackMonths, roiPercent, suggestionFor, validation, valueOf, type ReadingIn, type UnitIn } from "./calc";
+import { lateItems } from "./alerts";
+import { today as todayMY } from "./format";
+import { findOverlaps, overlapFor } from "./overlap";
+import { adoption, adoptionByMonth, behaviourQuality, benefitCostRatio, estimateFactor, hasProof, hypotheticalValue, improvement, levelSummary, paybackMonths, roiPercent, suggestionFor, validation, valueOf, type ReadingIn, type UnitIn } from "./calc";
 
 export const PICK_COOKIE = "realise_iv";
 
@@ -11,7 +14,7 @@ type Viewer = { id: string; role: string };
 /** L&D sees every intervention. A sponsor sees those they sponsor or supply data for. */
 export const visibleTo = (u: Viewer) => (u.role === "admin" ? {} : { OR: [{ sponsorId: u.id }, { dataOwnerId: u.id }] });
 
-export const loadFull = (id: string) =>
+const loadOne = (id: string) =>
   db.intervention.findUnique({
     where: { id },
     include: {
@@ -23,6 +26,18 @@ export const loadFull = (id: string) =>
       events: { orderBy: { at: "desc" } },
     },
   });
+/** One intervention with everything in it, plus any other intervention that could claim the same saving. */
+export async function loadFull(id: string) {
+  const [iv, others, decisions] = await Promise.all([
+    loadOne(id),
+    db.intervention.findMany({
+      where: { id: { not: id }, enrolments: { some: { user: { enrolments: { some: { interventionId: id } } } } } },
+      include: { enrolments: { include: { user: { select: { name: true } } } }, metricValues: true },
+    }),
+    db.overlapDecision.findMany({ where: { OR: [{ aId: id }, { bId: id }] } }),
+  ]);
+  return iv && { ...iv, overlaps: findOverlaps(iv, others, decisions) };
+}
 export type Full = NonNullable<Awaited<ReturnType<typeof loadFull>>>;
 
 export async function pickIntervention(user: Viewer) {
@@ -33,7 +48,7 @@ export async function pickIntervention(user: Viewer) {
 }
 
 /** All figures for one intervention, worked out from the records. Every screen and export uses this. */
-export function summarise(iv: Full, policy: { largeClaimAmount: number }, today = new Date()) {
+export function summarise(iv: Full, policy: { largeClaimAmount: number }, today = todayMY()) {
   const slot = (s: string) => iv.metricValues.find((m) => m.slot === s) ?? null;
   const reading = (m: Full["metricValues"][number] | null): ReadingIn | null =>
     m && { before: m.beforeValue, beforeIsEstimate: m.beforeIsEstimate, beforeSource: m.beforeSource, after: m.afterValue, afterSource: m.afterSource };
@@ -48,7 +63,7 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
   const teamFactor = factors.length && factors.every((f) => f != null) ? (factors as number[]).reduce((a, b) => a + b, 0) / factors.length : null;
   const toUnit = (id: string, label: string, factor: number | null, proof: boolean): UnitIn => {
     const m = slot(id);
-    return { id, label, reading: reading(m), factor, proof, checkStatus: m?.checkStatus ?? "", checkedAmount: m?.checkedAmount ?? null };
+    return { id, label, reading: reading(m), factor, proof, checkStatus: m?.checkStatus ?? "", checkedAmount: m?.checkedAmount ?? null, overlap: overlapFor(iv.overlaps, id) };
   };
   const unitsIn = team ? [toUnit("team", "Whole team", teamFactor, people.some((p) => p.proof))] : people.map((p) => toUnit(p.e.id, p.name, p.factor, p.proof));
 
@@ -81,6 +96,10 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
 
   return {
     rows, value, slot,
+    late: lateItems(iv, today),
+    checksOpen: value.units.filter((u) => slot(u.id)?.afterValue != null && (slot(u.id)?.checkStatus === "open" || u.hold === "check_open")).length,
+    overlapsOpen: iv.overlaps.filter((o) => o.slots.length && !o.decision).length,
+    months: adoptionByMonth(iv.opportunities, today),
     adoption: adoption(iv.opportunities, today),
     quality: behaviourQuality(iv.behaviours, iv.opportunities),
     levels: levelSummary(people.map((p) => ({ before: p.e.levelBefore, now: p.e.levelNow, proof: p.proof })), iv.targetLevel),
@@ -114,6 +133,13 @@ function flagsFor(
       if (e.levelNow > e.levelBefore && !proof) out.push({ who: name, text: "Level went up, but there is no verified evidence of use at work." });
     }
     if ((e.trainingShare ?? 0) >= 90 && (e.confidence ?? 0) >= 90) out.push({ who: name, text: "Superior credits almost everything to training, with almost full confidence." });
+  }
+  for (const o of iv.overlaps) {
+    if (o.decision || o.slots.length) continue; // decided, or already waiting under "Same saving, two programmes"
+    const who = o.names.join(", ");
+    out.push({ who, text: o.sameMetric
+      ? `Also in “${o.otherTitle}”, which measures the same result. Only one programme can count the saving.`
+      : `Also in “${o.otherTitle}” at the same time. Check that both programmes do not take credit for the same change.` });
   }
   for (const [id, who] of [...(team ? [["team", "Whole team"]] : people.map((p) => [p.e.id, p.name])), ["comparison", "Comparison group"]]) {
     const m = slot(id);

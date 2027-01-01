@@ -6,7 +6,7 @@ import { HOLD_TEXT, money, parseFactors } from "@/lib/calc";
 import { LevelTrack, PageHead, Panel, StatusChip } from "@/components/ui";
 import { PlanForm, NotEligible } from "@/components/plan-form";
 import { WrongRole } from "@/components/wrong-role";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, today } from "@/lib/format";
 
 export default async function MyTeamPage() {
   const user = await getCurrentUser();
@@ -39,7 +39,7 @@ export default async function MyTeamPage() {
                     <ul className="mt-3">
                       {r.opps.map((o) => (
                         <li key={o.id} className="border-t border-rule py-2.5 text-[15px]">
-                          <div className="flex flex-wrap items-center justify-between gap-2"><span>{iv.behaviours.find((b) => b.id === o.behaviourId)?.name}, {fmtDate(o.dueDate)}</span><StatusChip status={o.status} compliant={o.compliant} /></div>
+                          <div className="flex flex-wrap items-center justify-between gap-2"><span>{iv.behaviours.find((b) => b.id === o.behaviourId)?.name}, {fmtDate(o.dueDate)}</span><StatusChip status={o.status} compliant={o.compliant} late={o.dueDate < today()} /></div>
                           {o.status === "planned" && <NotEligible id={o.id} />}
                         </li>
                       ))}
@@ -48,7 +48,7 @@ export default async function MyTeamPage() {
                 ))}
               </div>
               <details className="mt-6 rounded-2xl border border-rule p-4">
-                <summary className="cursor-pointer font-semibold">Plan practice for my team</summary>
+                <summary className="cursor-pointer py-2.5 font-semibold">Plan practice for my team</summary>
                 <div className="mt-4"><PlanForm behaviours={iv.behaviours} people={rows.map((r) => ({ id: r.e.id, name: r.name }))} start={iv.startDate} /></div>
               </details>
             </Panel>

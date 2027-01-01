@@ -20,6 +20,7 @@ Not yet at Skill, Skill, Advance, Expert. The superior records the level before 
 ## Calculations (12 months, all in `src/lib/calc.ts`)
 
 - **BAR** = verified and compliant ÷ planned tasks that are due or sent. Work logged without a plan stays out.
+- **Month by month** = the same adoption figures, by the month each task was due. They add up to BAR.
 - **BQS** = Σ behaviour weight × average verified quality (1 to 5 shown as 20 to 100%). Unavailable until every behaviour has a score.
 - **Comparison group**, when credible and complete: change in the trained group − change in the comparison group.
 - **Superior's estimate**, otherwise: change × training share × confidence.
@@ -36,12 +37,21 @@ Not yet at Skill, Skill, Advance, Expert. The superior records the level before 
 3. **No evidence, no RM.** RM also needs a named record behind both values. An estimated starting value never supports RM.
 4. **Superior answers first.** They rate what they have seen before each submission opens, and lock the level, training share and confidence before the RM value shows. By the level review they have already read the individual submissions.
 5. **Spot-checks.** About 10% of results are picked at random on entry, plus every claim above RM10,000. Both settings can be changed. RM under an open check does not count.
+6. **One saving, one programme.** If two programmes measure the same result for the same people, within 12 months of each other’s review, the claim recorded first keeps counting and the other is held until L&D decides, with a reason. Results are matched by name, so agree on one name per result. People who are in two programmes with different results get a flag only.
+
+## Overdue work
+
+The Overview lists what is late and who can act: planned work not sent, work not checked or fixed within 5 days, levels not recorded, and values not entered. The app sends no messages. The list can be copied into one.
+
+## Mistakes
+
+L&D can change a programme’s wording and review date, and add people. A programme can be deleted only until the first record is entered, so a poor result cannot be removed. Setup can also clear every programme when resetting the demo.
 
 ## Not built yet
 
 - Individual accounts. Each group shares one demo password for now, so real data must stay out.
 - One central database on Cloudflare (next step).
-- Trend-line isolation, file uploads, reminders, gamification and links to other systems (Phase 2).
+- Trend-line isolation, file uploads, automatic reminders, gamification and links to other systems (Phase 2).
 
 ## Open decisions
 

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { CATEGORIES, IMPACT_CLASSES, LEVELS, OTHER_FACTORS } from "@/lib/constants";
-import { inFuture, parseDate } from "@/lib/format";
+import { inFuture, parseDate, plural, toInputDate } from "@/lib/format";
 import { PICK_COOKIE, getPolicy, loadFull, summarise, visibleTo } from "@/lib/data";
 import { resetSample } from "@/lib/sample";
 import { becomeUser, endSession, homeFor, openGroup, requireRole } from "@/lib/session";
@@ -40,12 +40,14 @@ export async function signOut() {
   redirect("/who");
 }
 
-/** Puts the two sample programmes back to their starting point. Programmes people created stay. */
+/** Puts the two sample programmes back to their starting point. Programmes people created stay, unless asked. */
 export async function resetDemo(_: FormState, fd: FormData): Act {
   await requireRole("admin");
   if (fd.get("sure") !== "on") return fail("Tick the box first.");
+  const all = fd.get("all") === "on";
+  const gone = all ? await db.intervention.deleteMany({ where: { isSample: false } }) : { count: 0 };
   await resetSample(db);
-  return done("The sample programmes are back to their starting point.");
+  return done(`The samples are back to their starting point.${gone.count ? ` ${plural(gone.count, "other programme")} removed.` : ""}`);
 }
 
 export async function chooseIntervention(id: string) {
@@ -100,6 +102,39 @@ export async function createIntervention(_: FormState, fd: FormData): Act {
   (await cookies()).set(PICK_COOKIE, iv.id, { path: "/", sameSite: "lax", httpOnly: true });
   revalidatePath("/", "layout");
   redirect("/interventions/plan");
+}
+
+/** Wording, the review date and late joiners. What is measured stays as it was agreed at the start. */
+export async function updateIntervention(_: FormState, fd: FormData): Act {
+  const user = await requireRole("admin");
+  const iv = await db.intervention.findUnique({ where: { id: text(fd, "interventionId") }, include: { enrolments: true } });
+  if (!iv) return fail("This intervention was not found.");
+  const title = text(fd, "title", 200), businessProblem = text(fd, "businessProblem"), reviewDate = parseDate(text(fd, "reviewDate"));
+  const add = [...new Set(fd.getAll("participants").map(String))].filter((id) => !iv.enrolments.some((e) => e.userId === id));
+  if (!title) return fail("Enter the programme name.");
+  if (!businessProblem) return fail("Describe the business problem this should help.");
+  if (!reviewDate || reviewDate <= iv.startDate) return fail("The review date must be after the start date.");
+  const people = await db.user.findMany({ where: { id: { in: add }, role: "employee", managerId: { not: null } } });
+  if (people.length !== add.length) return fail("Everyone you add needs a superior. Set one in Setup first.");
+  const from = toInputDate(iv.reviewDate), to = toInputDate(reviewDate);
+  await db.$transaction([
+    db.intervention.update({ where: { id: iv.id }, data: { title, provider: text(fd, "provider", 200), businessProblem, reviewDate, enrolments: { create: people.map((p) => ({ userId: p.id })) } } }),
+    ...(from !== to ? [audit(iv.id, user.name, "Review date", from, to)] : []),
+    ...(people.length ? [audit(iv.id, user.name, "Participants added", plural(iv.enrolments.length, "person", "people"), people.map((p) => p.name).join(", "))] : []),
+  ]);
+  return done("Saved.");
+}
+
+/** Only for a programme set up by mistake. Once anything is recorded it stays, so a poor result cannot be removed. */
+export async function removeIntervention(_: FormState, fd: FormData): Act {
+  await requireRole("admin");
+  if (fd.get("sure") !== "on") return fail("Tick the box first.");
+  const r = await db.intervention.deleteMany({ where: {
+    id: text(fd, "interventionId"), metricValues: { none: {} }, enrolments: { none: { levelBeforeLockedAt: { not: null } } }, opportunities: { none: { OR: [{ submittedAt: { not: null } }, { status: "not_eligible" }] } },
+  } });
+  if (!r.count) return fail("Something is already recorded here, so this programme stays.");
+  revalidatePath("/", "layout");
+  redirect("/interventions");
 }
 
 // ---------- Step 2: behaviours and opportunities ----------
@@ -393,6 +428,28 @@ export async function recordCheck(_: FormState, fd: FormData): Act {
   return done("Check recorded.");
 }
 
+/** Two programmes measured the same result for the same people. L&D says which one counts the saving. */
+export async function decideOverlap(_: FormState, fd: FormData): Act {
+  const user = await requireRole("admin");
+  const iv = await loadFull(text(fd, "interventionId"));
+  const o = iv?.overlaps.find((x) => x.otherId === text(fd, "otherId"));
+  const keep = text(fd, "keep"), reason = text(fd, "reason", 500);
+  if (!iv || !o || !o.sameMetric) return fail("These programmes no longer overlap.");
+  if (!["this", "other", "separate"].includes(keep)) return fail("Choose where the saving counts.");
+  if (!reason) return fail("Give a reason. It stays in the change record.");
+  const [aId, bId] = [iv.id, o.otherId].sort();
+  const keepId = keep === "this" ? iv.id : keep === "other" ? o.otherId : "";
+  const data = { keepId, people: JSON.stringify(o.userIds), reason, byName: user.name, at: new Date() };
+  const says = (k: string) => (k === "" ? "Two different savings, both count" : `Counts in “${k === iv.id ? iv.title : o.otherTitle}”`);
+  const was = o.decision ? says(o.decision.keepId) : "Not decided";
+  await db.$transaction([
+    db.overlapDecision.upsert({ where: { aId_bId: { aId, bId } }, update: data, create: { aId, bId, ...data } }),
+    audit(iv.id, user.name, `Same saving as “${o.otherTitle}”`, was, says(keepId), reason),
+    audit(o.otherId, user.name, `Same saving as “${iv.title}”`, was, says(keepId), reason),
+  ]);
+  return done("Decision recorded.");
+}
+
 /** Locked values change only here: L&D, with a reason, and the old value stays in the record. */
 export async function correctLocked(_: FormState, fd: FormData): Act {
   const user = await requireRole("admin");
@@ -452,4 +509,13 @@ export async function createPerson(_: FormState, fd: FormData): Act {
   if (await db.user.findUnique({ where: { email } })) return fail("Someone with that email already exists.");
   await db.user.create({ data: { name, email, department, role, managerId: role === "employee" ? managerId : null } });
   return done(`${name} was added.`);
+}
+
+export async function changeSuperior(_: FormState, fd: FormData): Act {
+  await requireRole("admin");
+  const managerId = text(fd, "managerId");
+  const boss = await db.user.findFirst({ where: { id: managerId, role: "manager" } });
+  if (!boss) return fail("Choose the new superior.");
+  const r = await db.user.updateMany({ where: { id: text(fd, "userId"), role: "employee" }, data: { managerId } });
+  return r.count ? done(`${boss.name} is now their superior.`) : fail("Choose the employee.");
 }

@@ -81,6 +81,8 @@ model Intervention {
   opportunities Opportunity[]
   metricValues  MetricValue[]
   events        AuditEvent[]
+  overlapsA     OverlapDecision[] @relation("OverlapA")
+  overlapsB     OverlapDecision[] @relation("OverlapB")
 }
 
 model Behaviour {
@@ -194,6 +196,23 @@ model AuditEvent {
   reason         String       @default("")
   byName         String
   at             DateTime     @default(now())
+}
+
+/// L&D's answer when two interventions measure the same result for the same people.
+/// aId is always the smaller id, so a pair has one row.
+model OverlapDecision {
+  id     String       @id @default(cuid())
+  aId    String
+  a      Intervention @relation("OverlapA", fields: [aId], references: [id], onDelete: Cascade)
+  bId    String
+  b      Intervention @relation("OverlapB", fields: [bId], references: [id], onDelete: Cascade)
+  keepId String       @default("") // the intervention that counts the saving; "" = two different savings, both count
+  people String       @default("[]") // JSON array of user ids it covered; someone new needs a new decision
+  reason String
+  byName String
+  at     DateTime     @default(now())
+
+  @@unique([aId, bId])
 }
 
 model Policy {

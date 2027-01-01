@@ -1,7 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef } from "react";
+import { unstable_rethrow } from "next/navigation";
 import type { FormState } from "@/app/actions";
+import { toast } from "./toast";
+
+const LOST = "That was not saved. Check your connection and try again. If you signed out, switched person in another tab, or signed in more than 12 hours ago, sign in again first.";
 
 /**
  * Every form in the app. Errors show beside the button and nothing typed is lost
@@ -19,7 +23,16 @@ export function ActionForm({ action, submit, pendingText = "Saving…", variant 
   className?: string;
   children?: React.ReactNode;
 }) {
-  const [state, run, pending] = useActionState(action, { error: null });
+  const [state, run, pending] = useActionState(async (s: FormState, fd: FormData): Promise<FormState> => {
+    try {
+      const r = await action(s, fd);
+      if (r.ok) toast(r.ok);
+      return r;
+    } catch (e) {
+      unstable_rethrow(e); // a redirect after saving is not a failure
+      return { error: LOST };
+    }
+  }, { error: null });
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.ok && resetOnOk) ref.current?.reset(); }, [state, resetOnOk]);
   return (
@@ -32,7 +45,6 @@ export function ActionForm({ action, submit, pendingText = "Saving…", variant 
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       {state.error && <p role="alert" className="text-[15px] font-medium text-bad">{state.error}</p>}
-      {state.ok && <p role="status" className="text-[15px] font-medium text-teal">{state.ok}</p>}
       <div className="grid gap-2.5 sm:flex sm:flex-wrap">
         {(buttons ?? [{ value: "", label: submit ?? "Save", variant }]).map((b) => (
           <button key={b.label} {...(buttons ? { name: "decision", value: b.value } : {})} disabled={pending} className={`${b.variant} justify-center`}>

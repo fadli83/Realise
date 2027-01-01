@@ -1,11 +1,12 @@
 import { getCurrentUser } from "@/lib/session";
-import { addBehaviour, removeBehaviour } from "@/app/actions";
+import { addBehaviour, removeBehaviour, removeIntervention, updateIntervention } from "@/app/actions";
 import { pickIntervention } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { db } from "@/lib/db";
+import { fmtDate, toInputDate, today } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { InterventionPicker } from "@/components/intervention-picker";
 import { NotEligible, PlanForm } from "@/components/plan-form";
-import { L, NoIntervention, PageHead, Panel, StatusChip } from "@/components/ui";
+import { Checks, H, L, NoIntervention, PageHead, Panel, StatusChip } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
 
 export default async function PlanPage() {
@@ -14,6 +15,9 @@ export default async function PlanPage() {
   const { list, iv } = await pickIntervention(user);
   if (!iv) return <NoIntervention admin />;
   const total = iv.behaviours.reduce((t, b) => t + b.weight, 0);
+  const outside = await db.user.findMany({ where: { role: "employee", managerId: { not: null }, id: { notIn: iv.enrolments.map((e) => e.userId) } }, orderBy: { name: "asc" } });
+  const untouched = !iv.metricValues.length && !iv.enrolments.some((e) => e.levelBeforeLockedAt) && !iv.opportunities.some((o) => o.submittedAt || o.status === "not_eligible");
+  const now = today();
   const used = new Set(iv.opportunities.map((o) => o.behaviourId));
   return (
     <main className="wrap py-6 sm:py-10">
@@ -48,7 +52,7 @@ export default async function PlanPage() {
         <ul className="grid gap-x-10 md:grid-cols-2">
           {iv.opportunities.map((o) => (
             <li key={o.id} className="border-t border-rule py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><b>{iv.enrolments.find((e) => e.id === o.enrolmentId)?.user.name}</b><StatusChip status={o.status} compliant={o.compliant} /></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><b>{iv.enrolments.find((e) => e.id === o.enrolmentId)?.user.name}</b><StatusChip status={o.status} compliant={o.compliant} late={o.dueDate < now} /></div>
               <p className="text-[15px] text-mut">{iv.behaviours.find((b) => b.id === o.behaviourId)?.name}, {fmtDate(o.dueDate)}{!o.planned && ", not planned"}</p>
               {o.status === "not_eligible" && <p className="text-[15px]">{o.feedback}</p>}
               {o.status === "planned" && <NotEligible id={o.id} />}
@@ -56,6 +60,24 @@ export default async function PlanPage() {
           ))}
         </ul>
       </Panel>
+      <details className="card mt-6"><summary className="cursor-pointer py-2 text-[19px] font-semibold">Change the programme or add people</summary>
+        <ActionForm key={`${iv.id}-${iv.enrolments.length}`} action={updateIntervention} submit="Save changes" hidden={{ interventionId: iv.id }} className="mt-4 grid max-w-3xl gap-5">
+          <label className={L}>Programme name<input name="title" defaultValue={iv.title} className="field font-normal" /></label>
+          <label className={L}>Who runs it?<input name="provider" defaultValue={iv.provider} className="field font-normal" /></label>
+          <label className={L}>What business problem should it help?<textarea name="businessProblem" rows={2} defaultValue={iv.businessProblem} className="field font-normal" /></label>
+          <label className={L}>Review date<input type="date" name="reviewDate" defaultValue={toInputDate(iv.reviewDate)} className="field font-normal" /><span className={H}>A new date is kept in the change record.</span></label>
+          {outside.length > 0 && <Checks name="participants" legend="Add people" options={outside.map((u) => [u.id, u.name] as const)} />}
+          <p className="text-[14px] text-mut">The result being measured and the target level stay as agreed at the start. Costs and RM value can be changed under Value.</p>
+        </ActionForm>
+        {untouched && (
+          <div className="mt-6 border-t border-rule pt-5">
+            <ActionForm key={iv.id} action={removeIntervention} submit="Delete this programme" variant="btn-danger" pendingText="Deleting…" hidden={{ interventionId: iv.id }} className="grid gap-3">
+              <p className="text-[15px]">Set up by mistake? You can delete it until the first record is entered.</p>
+              <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="sure" className="h-5 w-5 accent-[var(--teal)]" />Yes, delete it</label>
+            </ActionForm>
+          </div>
+        )}
+      </details>
     </main>
   );
 }

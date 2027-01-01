@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 export type Tab = { href: string; label: string; icon: keyof typeof ICONS };
@@ -32,6 +32,12 @@ function Icon({ name }: { name: Tab["icon"] }) {
   );
 }
 
+/** A bar along the top from the tap until the page is there, so a slow connection does not look like a missed tap. */
+function Going() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" className="fixed inset-x-0 top-0 z-40 h-1 animate-pulse" style={{ background: "var(--grad)" }}><span className="sr-only">Loading</span></span> : null;
+}
+
 /** Tabs in the header, laptop and tablet. */
 export function TopNav({ tabs }: { tabs: Tab[] }) {
   const active = useActive(tabs);
@@ -40,7 +46,7 @@ export function TopNav({ tabs }: { tabs: Tab[] }) {
       {tabs.map((t) => (
         <Link key={t.href} href={t.href} aria-current={active(t) ? "page" : undefined}
           className={`flex min-h-11 items-center border-b-2 px-2.5 text-[15px] lg:px-3 font-medium no-underline ${active(t) ? "border-teal text-teal" : "border-transparent text-mut hover:text-ink"}`}>
-          {t.label}
+          {t.label}<Going />
         </Link>
       ))}
     </nav>
@@ -57,12 +63,12 @@ export function BottomNav({ tabs }: { tabs: Tab[] }) {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid rounded-t-[22px] border-t border-rule bg-bg pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgba(70,40,160,.25)] md:hidden print:hidden"
       style={{ gridTemplateColumns: `repeat(${main.length + (rest.length ? 1 : 0)}, minmax(0, 1fr))` }}>
-      {main.map((t) => <Link key={t.href} href={t.href} aria-current={active(t) ? "page" : undefined} className={cell(active(t))}><Icon name={t.icon} />{t.label}</Link>)}
+      {main.map((t) => <Link key={t.href} href={t.href} aria-current={active(t) ? "page" : undefined} className={cell(active(t))}><Icon name={t.icon} />{t.label}<Going /></Link>)}
       {rest.length > 0 && (
         <details key={path} className="relative">
           <summary className={`list-none [&::-webkit-details-marker]:hidden ${cell(rest.some(active))} cursor-pointer`}><Icon name="more" />More</summary>
           <div className="absolute bottom-[calc(100%+10px)] right-3 grid w-52 rounded-2xl border border-rule bg-card p-2 shadow-[var(--shadow)]">
-            {rest.map((t) => <Link key={t.href} href={t.href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[16px] font-medium no-underline ${active(t) ? "bg-teal-soft text-teal" : "text-ink"}`}><Icon name={t.icon} />{t.label}</Link>)}
+            {rest.map((t) => <Link key={t.href} href={t.href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[16px] font-medium no-underline ${active(t) ? "bg-teal-soft text-teal" : "text-ink"}`}><Icon name={t.icon} />{t.label}<Going /></Link>)}
           </div>
         </details>
       )}

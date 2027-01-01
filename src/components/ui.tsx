@@ -8,7 +8,7 @@ export function PageHead({ title, sub, children }: { title: string; sub?: React.
   return (
     <header className="mb-7 grid gap-3">
       {children}
-      <h1 className="max-w-4xl text-[clamp(28px,4vw,42px)]">{title}</h1>
+      <h1 tabIndex={-1} className="max-w-4xl outline-none text-[clamp(28px,4vw,42px)]">{title}</h1>
       {sub && <p className="max-w-3xl text-[16px] text-mut">{sub}</p>}
     </header>
   );
@@ -46,7 +46,8 @@ const STATUS: Record<string, [string, string]> = {
   rejected: ["Rejected", "chip chip-bad"],
   not_eligible: ["Not applicable", "chip"],
 };
-export function StatusChip({ status, compliant }: { status: string; compliant?: boolean | null }) {
+export function StatusChip({ status, compliant, late = false }: { status: string; compliant?: boolean | null; late?: boolean }) {
+  if (late && status === "planned") return <span className="chip chip-warn">Overdue</span>;
   const [t, c] = STATUS[status] ?? STATUS.planned;
   return status === "verified" && compliant === false ? <span className="chip chip-warn">Verified, below standard</span> : <span className={c}>{t}</span>;
 }
@@ -108,14 +109,23 @@ export function Checks({ name, legend, hint, options }: { name: string; legend: 
   );
 }
 
-export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+/** A table on a wide screen. On a phone each row becomes a short list, so nothing is cut off at the side. */
+export function Table({ head, rows, label }: { head: string[]; rows: React.ReactNode[][]; label: string }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scroll sideways on a small screen">
-      <table className="w-full min-w-[640px] border-collapse text-left text-[15px]">
-        <thead><tr>{head.map((h) => <th key={h} className="border-b border-ink/40 py-2 pr-4 text-[14px] font-semibold text-mut">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="border-b border-rule py-3 pr-4 align-top tabular-nums">{c}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
+    <table role="table" aria-label={label} className="w-full border-collapse text-left text-[15px] max-sm:block">
+      <thead role="rowgroup" className="max-sm:sr-only"><tr role="row">{head.map((h) => <th key={h} role="columnheader" scope="col" className="border-b border-ink/40 py-2 pr-4 text-[14px] font-semibold text-mut">{h}</th>)}</tr></thead>
+      <tbody role="rowgroup" className="max-sm:block">
+        {rows.map((r, i) => (
+          <tr key={i} role="row" className="max-sm:block max-sm:border-t max-sm:border-rule max-sm:py-3">
+            {r.map((c, j) => (
+              <td key={j} role="cell" className={`align-top tabular-nums max-sm:py-1 sm:border-b sm:border-rule sm:py-3 sm:pr-4 ${c === "" || c == null ? "max-sm:hidden" : j ? "max-sm:flex max-sm:justify-between max-sm:gap-4" : "max-sm:block max-sm:text-[17px]"}`}>
+                {j > 0 && <span aria-hidden className="flex-none text-mut sm:hidden">{head[j]}</span>}<span className={j ? "max-sm:text-right" : ""}>{c}</span>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

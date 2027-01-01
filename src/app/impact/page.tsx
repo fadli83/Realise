@@ -32,7 +32,7 @@ export default async function ImpactPage() {
           {v.method === "comparison" ? (
             <p className="text-[18px] tabular-nums">{numText(v.averageChange)} trained − ({numText(v.control)}) comparison = <b>{numText(v.averageEffect)} {iv.metricUnit}</b></p>
           ) : reviewed.length ? (
-            <Table head={["Person", iv.metricScope === "team" ? "Change, whole team" : "Change", "From training", "How sure", iv.metricScope === "team" ? "Combined" : "Training effect", "What else changed"]}
+            <Table label="Each superior’s estimate" head={["Person", iv.metricScope === "team" ? "Change, whole team" : "Change", "From training", "How sure", iv.metricScope === "team" ? "Combined" : "Training effect", "What else changed"]}
               rows={reviewed.map((r) => [<b key="n">{r.name}</b>, r.change == null ? "Not in yet" : numText(r.change), pct(r.e.trainingShare), pct(r.e.confidence), iv.metricScope === "team" ? pct((r.factor ?? 0) * 100) : r.change == null ? "—" : numText(r.unit?.effect ?? null), parseFactors(r.e.otherFactors).join(", ") || "Nothing else"])} />
           ) : <p className="text-mut">No superior has locked a review yet. Reviews open on {fmtDate(iv.reviewDate)}.</p>}
           {iv.metricScope === "team" && v.method === "estimate" && reviewed.length > 0 && <p className="mt-3 text-[15px] text-mut">The team’s one result uses the average of the combined figures, once every superior has answered.</p>}

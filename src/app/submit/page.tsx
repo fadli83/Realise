@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { submitApplication } from "@/app/actions";
-import { fmtDate, toInputDate } from "@/lib/format";
+import { fmtDate, toInputDate, today } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { H, L, PageHead } from "@/components/ui";
 import { VoiceLanguage, VoiceProvider, VoiceTextarea } from "@/components/voice-input";
@@ -39,7 +39,7 @@ export default async function SubmitPage({ searchParams }: PageProps<"/submit">)
                 </label>
               )}
               <VoiceTextarea label="What did you do?" hint="One or two sentences is enough." name="description" id="description" defaultValue={o?.description} placeholder="e.g. I renamed and filed this week’s inspection reports" />
-              <label className={L}>When did you do it?<input type="date" name="doneOn" defaultValue={toInputDate(o?.doneOn ?? new Date())} className="field font-normal" /></label>
+              <label className={L}>When did you do it?<input type="date" name="doneOn" defaultValue={toInputDate(o?.doneOn ?? today())} className="field font-normal" /></label>
               <VoiceTextarea label="Where or for what work?" hint="Optional. It helps your superior picture it." name="context" id="context" defaultValue={o?.context} placeholder="e.g. Weekly site inspection, Block B" />
               <label className={L}>Evidence
                 <span className={H}>{o ? `Needed: ${o.behaviour.evidenceNeeded.replace(/\.$/, "")}.` : "A link, a file name or a reference your superior can open."} Without evidence, no RM value is counted.</span>

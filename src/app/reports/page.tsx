@@ -29,7 +29,7 @@ export default async function ReportsPage() {
       ]} />
       <div className="mt-9 grid gap-6">
         <Panel title="Results by person">
-          <Table head={["Person", "Level before", "Level now", "Used to standard", iv.metricScope === "team" ? "Team result" : "Result change", "RM counted"]} rows={s.rows.map((r) => [
+          <Table label="Results by person" head={["Person", "Level before", "Level now", "Used to standard", iv.metricScope === "team" ? "Team result" : "Result change", "RM counted"]} rows={s.rows.map((r) => [
             <b key="n">{r.name}</b>, r.e.levelBefore == null ? "—" : LEVELS[r.e.levelBefore], r.e.levelNow == null ? "Not reviewed" : LEVELS[r.e.levelNow], r.verified,
             r.change == null ? "—" : `${r.change < 0 ? "Worse by " : ""}${numText(Math.abs(r.change))} ${iv.metricUnit}`,
             iv.metricScope === "team" ? "Counted once for the team" : r.unit?.hold ? HOLD_TEXT[r.unit.hold] : rm(r.unit?.counted ?? 0)])} />

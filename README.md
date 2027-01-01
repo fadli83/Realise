@@ -25,7 +25,7 @@ Set `DATABASE_URL`, `DEMO_PASSWORD_USER`, `DEMO_PASSWORD_SUPERIOR`, `DEMO_PASSWO
 
 Enter the demo password for your role, then tap your name. Employees, superiors, and L&D with sponsors each share one password. Enter all three to switch freely while presenting. Shared passwords do not prove who someone is, so use made-up data only.
 
-Before a presentation, L&D can open **Setup > Reset the demo** to put the sample programmes back to their starting point.
+Before a presentation, L&D can open **Setup > Reset the demo** to put the sample programmes back to their starting point, and to delete programmes made during practice.
 
 | Step | Role (sample person) | Screen |
 |---|---|---|
@@ -36,12 +36,13 @@ Before a presentation, L&D can open **Setup > Reset the demo** to put the sample
 | 5. Measure the change and isolate the training effect | Data owner and Business Sponsor (Hana Idris), L&D Owner | Isolation |
 | 6. Classify the impact, validate with Finance, report | Business Sponsor, L&D Owner | Value, Reports |
 
-L&D also has **Checks** for spot-checks, flags, corrections and the change record.
+L&D also has **Checks** for spot-checks, savings claimed by two programmes, flags, corrections and the change record.
 
 ## Where things are
 
 - `src/lib/calc.ts`: every calculation, tested in `src/lib/calc.test.ts`
 - `src/lib/data.ts`: loads one intervention and works out its figures for all screens and exports
+- `src/lib/overlap.ts`, `src/lib/alerts.ts`: savings claimed twice, and overdue work
 - `src/app/actions.ts`: every change, with role checks and locks
 - `prisma/schema.prisma`, `prisma/seed.ts`: data model and sample data
 - `docs/PROJECT_BRIEF.md`: rules, formulas and open decisions

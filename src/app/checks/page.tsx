@@ -1,11 +1,11 @@
 import { getCurrentUser } from "@/lib/session";
-import { correctLocked, recordCheck } from "@/app/actions";
+import { correctLocked, decideOverlap, recordCheck } from "@/app/actions";
 import { getPolicy, pickIntervention, summarise } from "@/lib/data";
 import { money, numText } from "@/lib/calc";
 import { fmtDate } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { InterventionPicker } from "@/components/intervention-picker";
-import { L, NoIntervention, PageHead, Panel } from "@/components/ui";
+import { Choices, L, NoIntervention, PageHead, Panel } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
 
 const REASON: Record<string, string> = { random: "Picked at random", large: "Large claim", corrected: "A locked value was corrected", manual: "Added by L&D" };
@@ -19,15 +19,41 @@ export default async function ChecksPage() {
   const units = s.value.units.map((u) => ({ u, m: s.slot(u.id) })).filter((x) => x.m?.afterValue != null);
   const isOpen = (x: (typeof units)[number]) => x.m?.checkStatus === "open" || x.u.hold === "check_open";
   const open = units.filter(isOpen), other = units.filter((x) => !isOpen(x));
+  const shared = iv.overlaps.filter((o) => o.slots.length || o.decision), undecided = shared.filter((o) => !o.decision).length;
+  const todo = [open.length && `${open.length} ${open.length === 1 ? "record needs" : "records need"} a spot-check`, undecided && `${undecided} ${undecided === 1 ? "saving needs" : "savings need"} a decision`].filter(Boolean).join(", ");
   const people = iv.enrolments.filter((e) => e.levelBeforeLockedAt);
   return (
     <main className="wrap py-6 sm:py-10">
-      <PageHead title={open.length ? `${open.length} ${open.length === 1 ? "record needs" : "records need"} a spot-check` : "No spot-checks are waiting"}
+      <PageHead title={todo || "No checks are waiting"}
         sub={`About ${policy.spotCheckPercent}% of results are picked at random when they are entered, plus every claim above ${rm(policy.largeClaimAmount)}. RM under an open check is not counted.`}>
         <InterventionPicker list={list} current={iv.id} />
       </PageHead>
       <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="grid gap-6">
+          {shared.length > 0 && (
+            <Panel title="Same saving, two programmes" intro="Both programmes measure the same result for the same people. The claim recorded first keeps counting until you decide.">
+              {shared.map((o) => {
+                const form = (
+                  <ActionForm key={`${iv.id}-${o.decision?.at.getTime()}`} action={decideOverlap} submit="Record decision" hidden={{ interventionId: iv.id, otherId: o.otherId }} className="mt-3 grid gap-4">
+                    <Choices name="keep" legend="Where does the saving count?" options={[["this", `In “${iv.title}”`, "This programme"], ["other", `In “${o.otherTitle}”`], ["separate", "In both", "They are two different savings"]]} />
+                    <label className={L}>Why?<input name="reason" className="field font-normal" placeholder="e.g. Both use the same issue log" /></label>
+                  </ActionForm>
+                );
+                return (
+                  <article key={o.otherId} className="border-t border-rule py-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-[18px]">{iv.title} and {o.otherTitle}</h3><span className={`chip ${o.decision ? "" : "chip-warn"}`}>{o.decision ? "Decided" : "Needs a decision"}</span></div>
+                    <p className="mt-1 text-[15px]">{iv.metricName}, for {o.names.join(", ")}.</p>
+                    {o.decision ? (
+                      <>
+                        <p className="mt-1 text-[15px]"><b>{o.decision.state === "separate" ? "Counts in both." : `Counts in “${o.decision.state === "mine" ? iv.title : o.otherTitle}” only.`}</b> {o.decision.reason.replace(/\.$/, "")}. <span className="text-mut">{o.decision.byName}, {fmtDate(o.decision.at)}</span></p>
+                        <details><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal underline">Change this decision</summary>{form}</details>
+                      </>
+                    ) : form}
+                  </article>
+                );
+              })}
+            </Panel>
+          )}
           <Panel title="Spot-checks">
             {!units.length && <p className="text-mut">Records appear here once results after training are in.</p>}
             {open.map(({ u, m }) => m && (

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adoption, behaviourQuality, benefitCostRatio, estimateFactor, hypotheticalValue, levelSummary, paybackMonths, paybackText, ratioText, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
+import { adoption, adoptionByMonth, behaviourQuality, benefitCostRatio, estimateFactor, hypotheticalValue, levelSummary, paybackMonths, paybackText, ratioText, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
+import { lateItems, type LateIn } from "./alerts";
+import { findOverlaps, overlapFor, type ClaimIn } from "./overlap";
 import { CATEGORIES, METRICS } from "./constants";
 
 const day = (n: number) => new Date(Date.UTC(2026, 0, n, 12));
@@ -104,4 +106,68 @@ test("suggestions follow the input form's table", () => {
 
 test("every category offers two suggested metrics", () => {
   for (const [key] of CATEGORIES) assert.equal(METRICS.filter((m) => m.category === key).length, 2, key);
+});
+
+test("adoption by month adds up to the headline figure", () => {
+  const at = (m: number) => new Date(Date.UTC(2026, m, 15, 12)), now = at(3);
+  const opps = [ok({ dueDate: at(0) }), opp({ dueDate: at(0) }), ok({ dueDate: at(2) }), opp({ dueDate: at(5) }), { ...ok({ dueDate: at(5) }), doneOn: at(3) }];
+  const rows = adoptionByMonth(opps, now), all = adoption(opps, now);
+  assert.deepEqual(rows.map((r) => [r.month.getUTCMonth(), r.compliant, r.eligible]), [[0, 1, 2], [1, 0, 0], [2, 1, 1], [3, 1, 1]]);
+  assert.equal(rows.reduce((t, r) => t + r.eligible, 0), all.eligible);
+  assert.equal(rows.reduce((t, r) => t + r.compliant, 0), all.compliant);
+  assert.deepEqual(adoptionByMonth([], now), []);
+});
+
+const claim = (id: string, o: Partial<ClaimIn> = {}, lockedDay = 1): ClaimIn => ({
+  id, title: id, metricName: "Repeat problems", metricScope: "person", lowerIsBetter: true, unitValue: 200, startDate: day(1), reviewDate: day(90),
+  enrolments: [{ id: `${id}-sam`, userId: "sam", user: { name: "Sam" } }], metricValues: [{ slot: `${id}-sam`, beforeValue: 6, afterValue: 3, afterLockedAt: day(lockedDay) }], ...o,
+});
+
+test("the same saving counts in one programme only", () => {
+  const a = claim("a", {}, 100), b = claim("b", { metricName: " repeat  PROBLEMS" }, 101);
+  assert.equal(overlapFor(findOverlaps(a, [b], []), "a-sam"), null); // recorded first
+  assert.equal(overlapFor(findOverlaps(b, [a], []), "b-sam"), "open");
+  const d = (keepId: string, people = ["sam"]) => [{ aId: "a", bId: "b", keepId, people: JSON.stringify(people), reason: "", byName: "", at: day(1) }];
+  assert.equal(overlapFor(findOverlaps(a, [b], d("b")), "a-sam"), "theirs");
+  assert.equal(overlapFor(findOverlaps(b, [a], d("b")), "b-sam"), null);
+  assert.equal(overlapFor(findOverlaps(b, [a], d("")), "b-sam"), null);
+  assert.equal(overlapFor(findOverlaps(b, [a], d("", ["someone else"])), "b-sam"), "open"); // a new person needs a new decision
+});
+
+test("no clash without the same people, time, result or a gain", () => {
+  const b = claim("b", {}, 101), clash = (a: ClaimIn) => overlapFor(findOverlaps(b, [a], []), "b-sam");
+  assert.equal(clash(claim("a")), "open");
+  assert.equal(clash(claim("a", { enrolments: [{ id: "x", userId: "priya", user: { name: "Priya" } }] })), null);
+  assert.equal(clash(claim("a", { metricName: "Errors" })), null);
+  assert.equal(clash(claim("a", { startDate: day(-900), reviewDate: day(-800) })), null);
+  assert.equal(clash(claim("a", { metricValues: [{ slot: "a-sam", beforeValue: 3, afterValue: 4, afterLockedAt: day(1) }] })), null);
+  assert.equal(clash(claim("a", { metricScope: "team", metricValues: [{ slot: "team", beforeValue: 9, afterValue: 4, afterLockedAt: day(1) }] })), "open");
+});
+
+test("a saving held for overlap adds nothing to the estimate", () => {
+  for (const overlap of ["open", "theirs"] as const) {
+    const v = val({ units: [unit({ overlap })] });
+    assert.equal(v.estimated, 0);
+    assert.equal(v.units[0].hold, overlap === "open" ? "overlap_open" : "overlap_theirs");
+  }
+  assert.equal(val({ units: [unit({ overlap: "theirs", reading: { before: 4, beforeIsEstimate: false, beforeSource: "l", after: 6, afterSource: "l" } })] }).estimated < 0, true); // a worse result still shows
+});
+
+test("late work is grouped by who can act", () => {
+  const person = (id: string, o = {}) => ({ id, user: { name: id, manager: { name: "Boss" } }, levelBeforeLockedAt: day(1), reviewLockedAt: null, ...o });
+  const iv: LateIn = {
+    startDate: day(1), reviewDate: day(50), metricScope: "person", comparisonCredible: false, dataOwner: { name: "Data" }, behaviours: [{ id: "b", name: "Ask why" }],
+    enrolments: [person("Ann"), person("Ben"), person("Cat", { levelBeforeLockedAt: null })],
+    opportunities: [
+      { enrolmentId: "Ann", behaviourId: "b", status: "planned", dueDate: day(57), submittedAt: null, decidedAt: null },
+      { enrolmentId: "Ann", behaviourId: "b", status: "planned", dueDate: day(60), submittedAt: null, decidedAt: null },
+      { enrolmentId: "Ben", behaviourId: "b", status: "submitted", dueDate: day(40), submittedAt: day(56), decidedAt: null },
+    ],
+    metricValues: [{ slot: "Ann", afterValue: 2 }, { slot: "Ben", afterValue: null }, { slot: "Cat", afterValue: 1 }],
+  };
+  assert.deepEqual(lateItems(iv, day(60)).map((l) => [l.who, l.what, l.about.join(), l.days]), [
+    ["Boss", "Record the starting level", "Cat", 59], ["Boss", "Confirm the level now", "Ann,Ben", 10],
+    ["Data", "Enter the value after training", "Ben", 10], ["Ann", "Send planned work", "Ask why", 3],
+  ]);
+  assert.deepEqual(lateItems(iv, day(1)), []);
 });

@@ -56,7 +56,7 @@ export default async function ValuePage() {
         </div>
 
         <Panel title="What is counted in the estimate" intro="No evidence, no RM. Anything held back is listed with the reason.">
-          <Table head={["Who", "Credited to training", `Value over ${MONTHS} months`, "Counted", "Why not"]} rows={v.units.map((u) => [<b key="n">{u.label}</b>, u.effect == null ? "—" : `${numText(u.effect)} ${iv.metricUnit}`, u.amount == null ? "—" : rm(u.amount), rm(u.counted), u.hold ? HOLD_TEXT[u.hold] : ""])} />
+          <Table label="What is counted" head={["Who", "Credited to training", `Value over ${MONTHS} months`, "Counted", "Why not"]} rows={v.units.map((u) => [<b key="n">{u.label}</b>, u.effect == null ? "—" : `${numText(u.effect)} ${iv.metricUnit}`, u.amount == null ? "—" : rm(u.amount), rm(u.counted), u.hold ? HOLD_TEXT[u.hold] : ""])} />
         </Panel>
 
         {user.role === "sponsor" && iv.sponsorId === user.id && (
@@ -77,7 +77,7 @@ export default async function ValuePage() {
           </Panel>
         )}
         {user.role === "admin" && (
-          <details className="card"><summary className="cursor-pointer text-[19px] font-semibold">Change costs or RM value</summary>
+          <details className="card"><summary className="cursor-pointer py-2 text-[19px] font-semibold">Change costs or RM value</summary>
             <ActionForm key={iv.id} action={saveCosts} submit="Save change" hidden={{ interventionId: iv.id }} className="mt-4 grid max-w-3xl gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <label className={L}>Training cost per person (RM)<input name="costPerPerson" type="number" step="any" min={0} defaultValue={iv.costPerPerson} className="field font-normal" /></label>

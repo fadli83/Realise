@@ -32,6 +32,19 @@ export function adoption(opps: OppIn[], today: Date) {
   };
 }
 
+/** The same adoption figures split by month, so a rise or a drop shows. Months with nothing due stay in, as zero. */
+export function adoptionByMonth(opps: (OppIn & { doneOn?: Date | null })[], today: Date) {
+  const at = (o: OppIn & { doneOn?: Date | null }) => (o.dueDate > today ? o.doneOn ?? today : o.dueDate); // sent early: the day it was done
+  const key = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+  const rows = opps.filter((o) => isEligible(o, today)).map((o) => ({ k: key(at(o)), ok: o.status === "verified" && o.compliant === true }));
+  if (!rows.length) return [];
+  const from = Math.min(...rows.map((r) => r.k)), to = Math.max(...rows.map((r) => r.k));
+  return Array.from({ length: to - from + 1 }, (_, i) => {
+    const mine = rows.filter((r) => r.k === from + i);
+    return { month: new Date(Date.UTC(Math.floor((from + i) / 12), (from + i) % 12, 1, 12)), eligible: mine.length, compliant: mine.filter((r) => r.ok).length };
+  });
+}
+
 /** BQS = Σ weight × average verified quality (1–5 as 20–100%). Null until every behaviour has a verified score. */
 export function behaviourQuality(behaviours: { id: string; weight: number }[], opps: OppIn[]) {
   const rows = behaviours.map((b) => {
@@ -76,6 +89,8 @@ export type UnitIn = {
   proof: boolean;
   checkStatus: string;
   checkedAmount: number | null;
+  /** "open" = another programme claimed the same saving first; "theirs" = L&D gave it to that programme */
+  overlap?: "open" | "theirs" | null;
 };
 export type ValueIn = {
   units: UnitIn[];
@@ -92,7 +107,7 @@ export const improvement = (r: ReadingIn | null, lowerIsBetter: boolean) =>
 export const estimateFactor = (share: number | null, confidence: number | null) =>
   share == null || confidence == null ? null : (share / 100) * (confidence / 100);
 
-export type Hold = "no_result" | "waiting_superior" | "no_rate" | "estimated_before" | "no_record" | "no_evidence" | "check_open" | "check_failed";
+export type Hold = "no_result" | "waiting_superior" | "no_rate" | "estimated_before" | "no_record" | "no_evidence" | "check_open" | "check_failed" | "overlap_open" | "overlap_theirs";
 export const HOLD_TEXT: Record<Hold, string> = {
   no_result: "Waiting for the result after training",
   waiting_superior: "Waiting for the superior’s review",
@@ -102,6 +117,8 @@ export const HOLD_TEXT: Record<Hold, string> = {
   no_evidence: "No verified evidence of use at work",
   check_open: "Waiting for an L&D spot-check",
   check_failed: "Did not pass the L&D spot-check",
+  overlap_open: "Another programme may have claimed the same saving, so L&D must decide",
+  overlap_theirs: "This saving is counted in another programme",
 };
 
 export type UnitOut = {
@@ -141,11 +158,13 @@ export function valueOf(v: ValueIn) {
     out.large = amount > v.largeClaim;
     const r = u.reading as ReadingIn;
     const passed = u.checkStatus === "passed" && amount <= (u.checkedAmount ?? 0) + 0.5;
-    if (r.beforeIsEstimate) out.hold = "estimated_before";
+    if (u.overlap === "theirs") out.hold = "overlap_theirs";
+    else if (r.beforeIsEstimate) out.hold = "estimated_before";
     else if (!r.beforeSource.trim() || !r.afterSource.trim()) out.hold = "no_record";
     else if (!u.proof) out.hold = "no_evidence";
     else if (u.checkStatus === "failed") out.hold = "check_failed";
     else if (u.checkStatus === "open" || (u.checkStatus === "passed" && !passed) || (out.large && !passed)) out.hold = "check_open";
+    else if (u.overlap === "open") out.hold = "overlap_open";
     return { ...out, counted: out.hold ? 0 : amount };
   });
 

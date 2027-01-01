@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { LEVELS } from "@/lib/constants";
-import { fmtDate } from "@/lib/format";
+import { daysBetween, fmtDate, plural, today } from "@/lib/format";
 import { LevelTrack, StatusChip } from "@/components/ui";
 import { Notice } from "@/components/notice";
 import { WrongRole } from "@/components/wrong-role";
@@ -19,7 +19,8 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const first = user.name.split(" ")[0];
   const todo = mine.flatMap((e) => e.opportunities.filter((o) => o.status === "planned" || o.status === "revision").map((o) => ({ ...o, programme: e.intervention.title })))
     .sort((a, b) => Number(b.status === "revision") - Number(a.status === "revision") || a.dueDate.getTime() - b.dueDate.getTime());
-  const next = todo[0];
+  const next = todo[0], now = today();
+  const when = (d: Date) => { const n = daysBetween(d, now); return n > 0 ? `Was planned for ${fmtDate(d)}, ${plural(n, "day")} ago` : n === 0 ? "Planned for today" : `Planned for ${fmtDate(d)}`; };
 
   return (
     <main className="wrap py-5 sm:py-10">
@@ -29,7 +30,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
           {!mine.length ? "Nothing is set up for you yet" : next ? (next.status === "revision" ? `Your superior asked for changes: ${next.behaviour.name}` : `Next to use at work: ${next.behaviour.name}`) : "You are up to date"}
         </h1>
         <p className="mt-2 max-w-2xl text-white/90">
-          {!mine.length ? "The L&D team will add your programme." : next ? (next.status === "revision" ? next.feedback : `Planned for ${fmtDate(next.dueDate)}. ${next.behaviour.success}`) : "Used something you learned anyway? You can still add it."}
+          {!mine.length ? "The L&D team will add your programme." : next ? (next.status === "revision" ? next.feedback : `${when(next.dueDate)}. ${next.behaviour.success}`) : "Used something you learned anyway? You can still add it."}
         </p>
         {mine.length > 0 && <Link href={next ? `/submit?o=${next.id}` : "/submit"} className="btn-white mt-6 w-full text-[18px] sm:w-auto sm:px-10">{next?.status === "revision" ? "Fix and send again" : "Add what I did"}</Link>}
       </section>
@@ -52,7 +53,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               <ul>
                 {open.map((o) => (
                   <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-rule py-3.5">
-                    <span><b>{o.behaviour.name}</b><span className="block text-[14px] text-mut">Planned for {fmtDate(o.dueDate)}</span>{o.status === "revision" && <span className="block text-[15px]">{o.feedback}</span>}</span>
+                    <span><b>{o.behaviour.name}</b><span className="block text-[14px] text-mut">{when(o.dueDate)}</span>{o.status === "revision" && <span className="block text-[15px]">{o.feedback}</span>}</span>
                     <Link href={`/submit?o=${o.id}`} className="btn-outline">{o.status === "revision" ? "Fix it" : "Add"}</Link>
                   </li>
                 ))}

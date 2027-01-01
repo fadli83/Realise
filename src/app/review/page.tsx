@@ -3,7 +3,8 @@ import { getCurrentUser } from "@/lib/session";
 import { decideSubmission, lockReview, lockStartLevel, saveBlindRating } from "@/app/actions";
 import { LEVELS, LEVEL_MEANING, OTHER_FACTORS, QUALITY } from "@/lib/constants";
 import { improvement, numText } from "@/lib/calc";
-import { fmtDate, toInputDate } from "@/lib/format";
+import { daysBetween, fmtDate, plural, toInputDate, today } from "@/lib/format";
+import { REPLY_DAYS } from "@/lib/alerts";
 import { ActionForm } from "@/components/action-form";
 import { Checks, Choices, H, L, PageHead } from "@/components/ui";
 import { WrongRole } from "@/components/wrong-role";
@@ -19,7 +20,8 @@ export default async function ReviewPage() {
     include: { user: true, intervention: { include: { metricValues: true } }, opportunities: { where: { status: "submitted" }, include: { behaviour: true }, orderBy: { submittedAt: "asc" } } },
     orderBy: { user: { name: "asc" } },
   });
-  const now = new Date();
+  const now = today();
+  const late = (since: Date, grace = 0) => { const d = daysBetween(since, now) - grace; return d > 0 ? <span className="chip chip-warn">{plural(d, "day")} late</span> : null; };
   const start = team.filter((e) => !e.levelBeforeLockedAt);
   const subs = team.flatMap((e) => e.opportunities.map((o) => ({ e, o })));
   const final = team.filter((e) => e.levelBeforeLockedAt && !e.reviewLockedAt && e.intervention.reviewDate <= now);
@@ -34,7 +36,7 @@ export default async function ReviewPage() {
         {start.length > 0 && <h2 className="mb-3 text-2xl">Level before training</h2>}
         {start.map((e) => (
           <article key={e.id} className="card mb-5">
-            <h3 className="text-[19px]">{e.user.name}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[19px]">{e.user.name}</h3>{late(e.intervention.startDate)}</div>
             <p className="mb-4 text-[15px] text-mut">{e.intervention.title}, started {fmtDate(e.intervention.startDate)}. This locks when you save it.</p>
             <ActionForm action={lockStartLevel} submit="Lock starting level" hidden={{ enrolmentId: e.id }}>
               <Choices name="level" legend="What level were they at before the training?" options={levelOptions} />
@@ -49,7 +51,7 @@ export default async function ReviewPage() {
         {subs.length > 0 && <h2 className="mb-3 mt-9 text-2xl">Work to verify</h2>}
         {subs.map(({ e, o }) => (
           <article key={o.id} className="card mb-5">
-            <h3 className="text-[19px]">{e.user.name}: {o.behaviour.name}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[19px]">{e.user.name}: {o.behaviour.name}</h3>{o.submittedAt && late(o.submittedAt, REPLY_DAYS)}</div>
             <p className="text-[15px] text-mut">Sent {o.submittedAt && fmtDate(o.submittedAt)}{!o.planned && " · Not planned in advance"}</p>
             <p className="mt-2 mb-5 text-[15px]"><b>What good looks like:</b> {o.behaviour.success}</p>
             {!o.blindAt ? (
@@ -82,7 +84,7 @@ export default async function ReviewPage() {
           const change = m ? improvement({ before: m.beforeValue, beforeIsEstimate: false, beforeSource: "", after: m.afterValue, afterSource: "" }, iv.lowerIsBetter) : null;
           return (
             <article key={e.id} className="card mb-5">
-              <h3 className="text-[19px]">{e.user.name}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[19px]">{e.user.name}</h3>{late(iv.reviewDate)}</div>
               <p className="text-[15px] text-mut">{iv.title}. Level before training: {LEVELS[e.levelBefore ?? 0]}</p>
               <p className="mt-3 mb-5 rounded-2xl bg-teal-soft p-4">
                 {m && change != null ? <><b>{iv.metricName}{iv.metricScope === "team" ? " (whole team)" : ""}:</b> {numText(m.beforeValue)} to {numText(m.afterValue)} {iv.metricUnit}{change < 0 ? ", which is worse" : change === 0 ? ", no change" : ""}.</> : "The result after training is not in yet. You can still confirm the level."}

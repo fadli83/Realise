@@ -1,57 +1,53 @@
-# Realise
+# Realise 2.0
 
-Evidence that training is applied at work, and what it is worth.
+Did people apply what they learned, what changed at work, and what value can we credibly show?
 
-Employees log each time they apply a course at work, managers verify the skill level they observed (L1 Applied once → L5 Mastery), and L&D sees verified time saved turned into realised benefit against training cost.
+The main outcome is the **competency level**: Skill, then Advance, then Expert. ROI sits beside it and uses only a benefit that Finance has validated. Version 2.0 follows the REALISE Quick Start Playbook.
 
 ## Run it locally
 
-Requires Node 20+ and a Postgres database (a free [Neon](https://neon.tech) database works, or local Postgres).
+Requires Node 20+ and a Postgres database.
 
 ```bash
-cp .env.example .env     # then set DATABASE_URL
+cp .env.example .env     # then fill in every value
 npm run setup            # install, create tables, load sample data
 npm run dev              # http://localhost:3000
+npm test                 # checks the calculations
 ```
 
-Reset the sample data at any time with `npm run db:reset`.
+`npm run db:reset` does the same as **Setup > Reset the demo**. It never deletes people, version 1.0 records or programmes that people created.
 
 ## Deploy to Netlify
 
-1. Create a free Postgres database (Neon: neon.tech, or Netlify DB) and copy its connection string.
-2. In Netlify: **Add new project → Import from Git → Realise**.
-3. Add an environment variable `DATABASE_URL` with that connection string, then deploy.
+Set `DATABASE_URL`, `DEMO_PASSWORD_USER`, `DEMO_PASSWORD_SUPERIOR`, `DEMO_PASSWORD_BUYER` and `SESSION_SECRET` in Netlify, then deploy. Each deploy adds any missing tables and loads the sample only when no intervention exists. Version 1.0 tables and records are kept.
 
-The first deploy creates the tables and loads the sample data automatically (`netlify.toml`); later deploys never overwrite existing data.
+## The six steps
 
-## Demo flow
+Enter the demo password for your role, then tap your name. Employees, superiors, and L&D with sponsors each share one password. Enter all three to switch freely while presenting. Shared passwords do not prove who someone is, so use made-up data only.
 
-Open **Who are you?** (tap your name in the top corner, then **Switch**) and tap a person. Phase 1 has no password.
+Before a presentation, L&D can open **Setup > Reset the demo** to put the sample programmes back to their starting point, and to delete programmes made during practice.
 
-| Viewing as | Role | Screens |
+| Step | Role (sample person) | Screen |
 |---|---|---|
-| Alex Morgan, Daniel Okafor, Priya Nair, Sam Chen, Sofia Reyes | Employee | My progress, Log application, Edit & resubmit |
-| Jordan Blake, Maya Lindqvist | Manager | Approvals (own team only) |
-| Lena Hart | L&D admin | Results (ROI per participant), Reports, CSV export, **Setup** (add people, courses and who takes which course) |
+| 1. Set up the intervention | L&D Owner (Lena Hart) | Plan > New intervention |
+| 2. Agree behaviours and plan tasks | L&D Owner | Plan > Behaviours and tasks |
+| 3. Use it at work and send evidence | Employee (Alex, Daniel, Sam; Priya and Sofia attend later) | Home, Add |
+| 4. Verify the work and confirm the level | Superior (Jordan Blake, Maya Lindqvist) | To review |
+| 5. Measure the change and isolate the training effect | Data owner and Business Sponsor (Hana Idris), L&D Owner | Isolation |
+| 6. Classify the impact, validate with Finance, report | Business Sponsor, L&D Owner | Value, Reports |
 
-Things to try:
-- Alex submits a log → it shows "Awaiting manager".
-- Jordan verifies it at L4 → Alex's ladder and skill % update.
-- Jordan returns Daniel's or Alex's log (a comment is required) → the employee edits and resubmits.
-- Lena changes the hourly rate or training cost → the KPIs update immediately and are saved.
-- Lena exports CSV → every log with status, level, minutes saved and other factors.
-- Sofia has had no log for 7+ days → she sees a nudge.
-- Priya listed prior experience on ≥50% of logs → flagged for discounting.
+L&D also has **Checks** for spot-checks, savings claimed by two programmes, flags, corrections and the change record.
 
-## Stack
-
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 with Postgres (`DATABASE_URL`).
+L&D and sponsors see scores before and after the course under **Competency**. The sample programme has two groups: one already trained, one that attends two weeks after the reset.
 
 ## Where things are
 
-- `prisma/schema.prisma`: data model · `prisma/seed.ts`: sample data
-- `src/lib/calc.ts`: all calculations (skill %, minutes saved, benefit, return, projection, prior-experience flag)
-- `src/app/actions.ts`: server actions (submit, resubmit, verify/return, settings) with role checks
-- `src/app/{progress,log,approvals,insights}`: screens · `src/app/api/export`: CSV
+- `src/lib/calc.ts`: every calculation, tested in `src/lib/calc.test.ts`
+- `src/lib/data.ts`: loads one intervention and works out its figures for all screens and exports
+- `src/lib/overlap.ts`, `src/lib/alerts.ts`: savings claimed twice, and overdue work
+- `src/lib/competency.ts`, `src/lib/progress.ts`: scores before and after, groups, badges and the team goal
+- `src/app/actions.ts`: every change, with role checks and locks
+- `prisma/schema.prisma`, `prisma/seed.ts`: data model and sample data
+- `docs/PROJECT_BRIEF.md`: rules, formulas and open decisions
 
-See `docs/PROJECT_BRIEF.md` for the full brief and the phase plan.
+Stack: Next.js 16, TypeScript, Tailwind CSS 4, Prisma 7 with Postgres.

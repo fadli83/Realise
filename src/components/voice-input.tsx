@@ -100,9 +100,9 @@ export function VoiceTextarea({ label, hint, name, id, defaultValue, placeholder
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-[17px] font-semibold">{label}</label>
         {supported && (
-          <button type="button" onClick={toggle} aria-pressed={listening} aria-label={listening ? `Stop dictating ${label}` : `Dictate ${label}`}
+          <button type="button" onClick={toggle} aria-pressed={listening}
             className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold ${listening ? "border-bad bg-bad text-white" : "border-rule bg-bg text-teal hover:bg-teal-soft"}`}>
-            <span className={listening ? "animate-pulse" : ""}><MicIcon /></span>{listening ? "Stop" : "Speak"}
+            <span className={listening ? "animate-pulse" : ""}><MicIcon /></span>{listening ? "Stop" : "Speak"}<span className="sr-only">: {label}</span>
           </button>
         )}
       </div>

@@ -20,7 +20,7 @@ type Session = { uid: string; groups: Group[]; exp: number };
 
 const secret = () => process.env.SESSION_SECRET ?? "";
 /** Without all four settings nobody can sign in, rather than everybody. */
-export const signInReady = () => secret().length >= 32 && GROUPS.every((g) => !!process.env[g.env]);
+export const signInReady = () => secret().length >= 32 && GROUPS.every((g) => !!process.env[g.env]?.trim());
 
 const sign = (body: string) => createHmac("sha256", secret()).update(body).digest("base64url");
 const same = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
@@ -41,10 +41,13 @@ async function save(s: Omit<Session, "exp">) {
   (await cookies()).set(SESSION_COOKIE, `${body}.${sign(body)}`, { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge: HOURS * 3600 });
 }
 
+/** Phones add capitals and spaces, so neither counts. */
+const plain = (password: string) => password.replace(/\s/g, "").toLowerCase();
+
 /** The password decides which group opens. Groups already open stay open, so a presenter can switch. */
 export async function openGroup(password: string) {
   if (!signInReady()) return false;
-  const found = GROUPS.filter((g) => same(password, process.env[g.env] as string))[0];
+  const found = GROUPS.filter((g) => same(plain(password), plain(process.env[g.env] as string)))[0];
   if (!found) return false;
   const s = await getSession();
   await save({ uid: s?.uid ?? "", groups: [...new Set([...(s?.groups ?? []), found.key])] });

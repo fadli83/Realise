@@ -27,7 +27,7 @@ export async function enterPassword(_: FormState, fd: FormData): Act {
   const password = text(fd, "password", 200);
   if (!password) return fail("Enter the password.");
   await new Promise((r) => setTimeout(r, 600)); // slows down guessing
-  if (!(await openGroup(password))) return fail("That password is not right. Check capital letters and dashes.");
+  if (!(await openGroup(password))) return fail("That password is not right. Check the spelling and try again.");
   return done("");
 }
 

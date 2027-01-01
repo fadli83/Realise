@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { adoption, behaviourQuality, benefitCostRatio, estimateFactor, hypotheticalValue, levelSummary, paybackMonths, paybackText, ratioText, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
+import { CATEGORIES, METRICS } from "./constants";
 
 const day = (n: number) => new Date(Date.UTC(2026, 0, n, 12));
 const opp = (o: Partial<OppIn>): OppIn => ({ behaviourId: "a", dueDate: day(1), planned: true, status: "planned", evidence: "", compliant: null, quality: null, ...o });
@@ -99,4 +100,8 @@ test("suggestions follow the input form's table", () => {
   assert.match(suggestionFor({ ...p, now: 1 }), /coaching/);
   assert.match(suggestionFor({ ...p, change: 0 }), /Check the metric/);
   assert.match(suggestionFor(p), /No more training/);
+});
+
+test("every category offers two suggested metrics", () => {
+  for (const [key] of CATEGORIES) assert.equal(METRICS.filter((m) => m.category === key).length, 2, key);
 });

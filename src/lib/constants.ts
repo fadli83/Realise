@@ -20,11 +20,13 @@ export const LEVEL_MEANING = [
 export const CATEGORIES = [
   ["technical", "Technical"],
   ["functional", "Non-technical: Functional"],
-  ["leadership", "Non-technical: Leadership"],
+  ["leadership", "Non-technical: Leadership & Management"],
+  ["behavioural", "Non-technical: Behavioural & Soft Skills"],
+  ["digital", "Non-technical: General & Digital"],
 ] as const;
 export const categoryLabel = (k: string) => CATEGORIES.find(([c]) => c === k)?.[1] ?? k;
 
-// Starter metrics for each category, so nobody has to invent one.
+// Starter metrics for each category, so nobody has to invent one. They are suggestions, not agreed measures.
 export const METRICS = [
   { category: "technical", name: "Unplanned downtime", unit: "hours a month", lower: true, source: "Maintenance system" },
   { category: "technical", name: "Rework or defects", unit: "cases a month", lower: true, source: "Quality records" },
@@ -32,6 +34,10 @@ export const METRICS = [
   { category: "functional", name: "Errors", unit: "cases a month", lower: true, source: "Returned or corrected work" },
   { category: "leadership", name: "Team absence", unit: "days a month", lower: true, source: "HR records, team total only" },
   { category: "leadership", name: "Engagement or 360 score", unit: "points", lower: false, source: "Existing team survey" },
+  { category: "behavioural", name: "Repeat problems", unit: "cases a month", lower: true, source: "Issue log" },
+  { category: "behavioural", name: "Agreed actions finished on time", unit: "% of actions", lower: false, source: "Action log" },
+  { category: "digital", name: "Time to prepare a regular report", unit: "hours a month", lower: true, source: "Time log or dated samples of work" },
+  { category: "digital", name: "Errors in files or reports", unit: "cases a month", lower: true, source: "Returned or corrected files" },
 ] as const;
 
 export const OTHER_FACTORS = [

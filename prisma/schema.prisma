@@ -36,7 +36,7 @@ model Intervention {
   id              String   @id @default(cuid())
   title           String
   provider        String   @default("")
-  category        String // "technical" | "functional" | "leadership"
+  category        String // "technical" | "functional" | "leadership" | "behavioural" | "digital"
   businessProblem String
   targetLevel     Int // 1 Skill, 2 Advance, 3 Expert
   ownerId         String

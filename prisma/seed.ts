@@ -10,6 +10,8 @@ const db = new PrismaClient({
 });
 
 async function main() {
+  // Refiles a Problem Solving sample loaded before this category existed. Nothing else in it is touched.
+  await db.intervention.updateMany({ where: { isSample: true, category: "functional", title: "Problem Solving & Critical Thinking" }, data: { category: "behavioural" } });
   if (process.argv.includes("--if-empty") && (await db.intervention.count()) > 0) return console.log("Interventions already exist; skipping the sample.");
   await resetSample(db);
   await db.policy.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });

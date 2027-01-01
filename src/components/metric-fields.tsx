@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CATEGORIES, METRICS } from "@/lib/constants";
 
-/** Category and metric go together: choosing a category offers its two starter metrics. */
+/** Category and metric go together: choosing a category offers two suggested metrics. */
 export function MetricFields() {
   const [category, setCategory] = useState("functional");
   const [pick, setPick] = useState("0");
@@ -22,7 +22,7 @@ export function MetricFields() {
           {options.map((o, i) => <option key={o.name} value={i}>{o.name}, {o.unit}</option>)}
           <option value="own">Another result</option>
         </select>
-        {m && <span className={H}>Usual source: {m.source}</span>}
+        <span className={H}>{m ? `Suggested starting point. Usual source: ${m.source}` : "Use a result your team already records."}</span>
       </label>
       {m ? (
         <>

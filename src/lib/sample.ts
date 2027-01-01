@@ -47,7 +47,7 @@ export async function resetSample(db: PrismaClient) {
   const ps = await db.intervention.create({
     data: {
       isSample: true, createdAt: daysAgo(400), // first in every list
-      title: PS, provider: "2-day programme", category: "functional", targetLevel: 2,
+      title: PS, provider: "2-day programme", category: "behavioural", targetLevel: 2,
       businessProblem: "The same problems keep coming back because teams fix the symptom, not the cause.",
       ownerId: lena.id, sponsorId: hana.id, dataOwnerId: hana.id, startDate: daysAgo(92), reviewDate: daysAgo(2),
       metricName: "Repeat problems", metricUnit: "cases a month", metricTarget: 2, costPerPerson: 600, paidTimePerPerson: 800,

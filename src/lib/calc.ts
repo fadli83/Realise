@@ -175,6 +175,16 @@ export function hypotheticalValue(units: { before: number | null }[], target: nu
 
 export const roiPercent = (benefit: number, cost: number) => (cost > 0 ? ((benefit - cost) / cost) * 100 : null);
 
+/** Benefit-cost ratio: RM of benefit for each RM1 spent. */
+export const benefitCostRatio = (benefit: number, cost: number) => (cost > 0 ? benefit / cost : null);
+
+/** Months until the benefit covers the cost, assuming it comes in evenly over the 12 months. */
+export const paybackMonths = (benefit: number, cost: number) => (benefit > 0 && cost > 0 ? cost / (benefit / MONTHS) : null);
+
+/** The benefit is only projected for 12 months, so a longer payback is not given as a number. */
+export const paybackText = (m: number | null) => (m == null ? "—" : m > MONTHS ? `Not within ${MONTHS} months` : `${m.toFixed(1)} months`);
+export const ratioText = (r: number | null) => (r == null ? "—" : `${r.toFixed(2)} to 1`);
+
 /** Finance's figure stands only while the estimate it was based on is unchanged. */
 export function validation(estimated: number, amount: number | null, basedOn: number | null) {
   if (amount == null || basedOn == null) return { state: "none" as const, amount: 0 };

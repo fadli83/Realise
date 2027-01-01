@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { db } from "./db";
-import { adoption, behaviourQuality, estimateFactor, hasProof, hypotheticalValue, improvement, levelSummary, roiPercent, suggestionFor, validation, valueOf, type ReadingIn, type UnitIn } from "./calc";
+import { adoption, behaviourQuality, benefitCostRatio, estimateFactor, hasProof, hypotheticalValue, improvement, levelSummary, paybackMonths, roiPercent, suggestionFor, validation, valueOf, type ReadingIn, type UnitIn } from "./calc";
 
 export const PICK_COOKIE = "realise_iv";
 
@@ -88,6 +88,8 @@ export function summarise(iv: Full, policy: { largeClaimAmount: number }, today 
     hypothetical: hypotheticalValue(unitsIn.map((u) => ({ before: u.reading?.before ?? null })), iv.metricTarget, iv.unitValue, iv.lowerIsBetter),
     courseCost, fullCost, valid, financial,
     roi: valid.state === "valid" && financial ? roiPercent(valid.amount, fullCost) : null,
+    bcr: valid.state === "valid" && financial ? benefitCostRatio(valid.amount, fullCost) : null,
+    payback: valid.state === "valid" && financial ? paybackMonths(valid.amount, fullCost) : null,
     roiCourseOnly: valid.state === "valid" && financial ? roiPercent(valid.amount, courseCost) : null,
     flags: flagsFor(iv, rows.map((r) => ({ name: r.name, e: r.e, opps: r.opps, proof: r.proof })), slot, team),
   };

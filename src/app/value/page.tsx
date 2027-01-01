@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/session";
 import { saveCosts, saveImpact, validateBenefit } from "@/app/actions";
 import { getPolicy, pickIntervention, summarise } from "@/lib/data";
 import { IMPACT_CLASSES, MONTHS, impactLabel } from "@/lib/constants";
-import { HOLD_TEXT, money, numText, pct } from "@/lib/calc";
+import { HOLD_TEXT, money, numText, paybackText, pct, ratioText } from "@/lib/calc";
 import { fmtDate } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { InterventionPicker } from "@/components/intervention-picker";
@@ -41,9 +41,11 @@ export default async function ValuePage() {
             <dl className="grid gap-2.5 text-[16px] tabular-nums">
               {[["Validated benefit", s.valid.state === "valid" && s.financial ? rm(s.valid.amount) : "—"], ["Training cost", rm(s.courseCost)], ...(s.fullCost !== s.courseCost ? [["Paid time in class", rm(s.fullCost - s.courseCost)], ["Total cost", rm(s.fullCost)]] : [])].map(([k, x]) => <div key={k} className="flex justify-between border-b border-rule pb-2"><dt>{k}</dt><dd>{x}</dd></div>)}
               <div className="flex justify-between text-[19px] font-bold"><dt>ROI</dt><dd>{pct(s.roi, true)}</dd></div>
+              <div className="flex justify-between border-t border-rule pt-2.5"><dt>Benefit-cost ratio (BCR)</dt><dd className="font-semibold">{ratioText(s.bcr)}</dd></div>
+              <div className="flex justify-between"><dt>Payback</dt><dd className="font-semibold">{paybackText(s.payback)}</dd></div>
               {s.fullCost !== s.courseCost && <div className="flex justify-between text-mut"><dt>ROI without paid class time</dt><dd>{pct(s.roiCourseOnly, true)}</dd></div>}
             </dl>
-            <p className="mt-3 text-[14px] text-mut">ROI = (validated benefit − total cost) ÷ total cost. Every participant’s cost counts, even if their result does not.</p>
+            <p className="mt-3 text-[14px] text-mut">ROI = (validated benefit − total cost) ÷ total cost. BCR = validated benefit ÷ total cost. Payback assumes the benefit comes in evenly over the 12 months. Every participant’s cost counts, even if their result does not.</p>
           </Panel>
           <Panel title="Kind of impact" intro={`${iv.unitValue == null ? "No RM value is set for this result." : `One unit (${iv.metricUnit}) is worth ${rm(iv.unitValue)} a month. ${iv.unitValueBasis}`}`}>
             <ActionForm key={iv.id} action={saveImpact} submit="Save" hidden={{ interventionId: iv.id }}>

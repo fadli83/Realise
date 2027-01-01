@@ -26,6 +26,7 @@ Not yet at Skill, Skill, Advance, Expert. The superior records the level before 
 - **Worse results** show in full. They are never discounted or held back.
 - **RM value** = credited change × RM per unit per month × 12. A team-wide metric counts once.
 - **ROI** = (validated benefit − total cost) ÷ total cost, shown with and without paid class time. Every participant's cost counts.
+- **BCR** = validated benefit ÷ total cost. **Payback** = total cost ÷ monthly validated benefit, assuming it comes in evenly. Over 12 months, no number is given.
 - Hypothetical, estimated, validated and realised values are always shown apart. Finance's validation lapses if the estimate changes.
 
 ## Controls against inflated input

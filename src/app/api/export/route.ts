@@ -36,7 +36,7 @@ export async function GET(req: Request) {
       summary: {
         levels: s.levels, adoption: s.adoption, qualityPercent: s.quality.bqs, isolationMethod: s.value.method,
         hypotheticalRM: s.hypothetical, estimatedRM: s.value.estimated, validatedRM: s.valid.state === "valid" ? s.valid.amount : null, realisedRM: s.valid.state === "valid" ? iv.realisedAmount : null,
-        totalCostRM: s.fullCost, roiPercent: s.roi, assumptions: iv.assumptions, limitations: iv.limitations,
+        totalCostRM: s.fullCost, roiPercent: s.roi, benefitCostRatio: s.bcr, paybackMonthsIfEven: s.payback, assumptions: iv.assumptions, limitations: iv.limitations,
       },
       people,
       applications: iv.opportunities.map((o) => ({ participant: iv.enrolments.find((e) => e.id === o.enrolmentId)?.user.name, behaviour: iv.behaviours.find((b) => b.id === o.behaviourId)?.name, planned: o.planned, status: o.status, dueDate: toInputDate(o.dueDate), doneOn: o.doneOn && toInputDate(o.doneOn), description: o.description, evidence: o.evidence, barrier: o.barrier, superiorOwnView: o.blindRating, toStandard: o.compliant, quality: o.quality, feedback: o.feedback })),

@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/session";
 import { getPolicy, pickIntervention, summarise } from "@/lib/data";
 import { LEVELS, categoryLabel, impactLabel } from "@/lib/constants";
-import { HOLD_TEXT, money, numText, pct } from "@/lib/calc";
+import { HOLD_TEXT, money, numText, paybackText, pct, ratioText } from "@/lib/calc";
 import { fmtDate } from "@/lib/format";
 import { InterventionPicker } from "@/components/intervention-picker";
 import { PrintButton } from "@/components/print-button";
@@ -14,7 +14,7 @@ export default async function ReportsPage() {
   const [{ list, iv }, policy] = await Promise.all([pickIntervention(user), getPolicy()]);
   if (!iv) return <NoIntervention admin={user.role === "admin"} />;
   const s = summarise(iv, policy), v = s.value, rm = (x: number) => money(x, policy.currency);
-  const notes = [["Isolation", v.method === "comparison" ? "Comparison group (difference-in-differences)." : "Superior’s estimate, reduced by how sure they are."], ["Why this method", iv.comparisonReason], ["Assumptions", iv.assumptions], ["Limitations", iv.limitations], ["Kind of impact", `${impactLabel(iv.impactClass)}. ${iv.impactNote}`], ["Finance validation", s.valid.state === "valid" ? `${rm(s.valid.amount)}, ${iv.validatedByName}, ${iv.validatedRef}` : s.valid.state === "lapsed" ? "Lapsed, because the estimate changed" : "None"]];
+  const notes = [["Isolation", v.method === "comparison" ? "Comparison group (difference-in-differences)." : "Superior’s estimate, reduced by how sure they are."], ["Why this method", iv.comparisonReason], ["Assumptions", iv.assumptions], ["Limitations", iv.limitations], ["Kind of impact", `${impactLabel(iv.impactClass)}. ${iv.impactNote}`], ["Finance validation", s.valid.state === "valid" ? `${rm(s.valid.amount)}, ${iv.validatedByName}, ${iv.validatedRef}` : s.valid.state === "lapsed" ? "Lapsed, because the estimate changed" : "None"], ["Benefit-cost ratio", ratioText(s.bcr)], ["Payback", s.payback == null ? "—" : `${paybackText(s.payback)}, if the benefit comes in evenly`]];
   return (
     <main className="wrap py-6 sm:py-10">
       <PageHead title={iv.title} sub={`${iv.businessProblem} ${categoryLabel(iv.category)}, ${fmtDate(iv.startDate)} to ${fmtDate(iv.reviewDate)}.`}><InterventionPicker list={list} current={iv.id} /></PageHead>

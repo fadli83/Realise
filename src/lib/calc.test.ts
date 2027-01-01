@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adoption, behaviourQuality, estimateFactor, hypotheticalValue, levelSummary, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
+import { adoption, behaviourQuality, benefitCostRatio, estimateFactor, hypotheticalValue, levelSummary, paybackMonths, paybackText, ratioText, roiPercent, suggestionFor, validation, valueOf, type OppIn, type UnitIn, type ValueIn } from "./calc";
 
 const day = (n: number) => new Date(Date.UTC(2026, 0, n, 12));
 const opp = (o: Partial<OppIn>): OppIn => ({ behaviourId: "a", dueDate: day(1), planned: true, status: "planned", evidence: "", compliant: null, quality: null, ...o });
@@ -80,6 +80,17 @@ test("higher-is-better metrics, target value and validation", () => {
   assert.equal(validation(1728, 1500, 1728).amount, 1500);
   assert.equal(validation(1900, 1500, 1728).state, "lapsed");
   assert.equal(validation(1900, null, null).state, "none");
+});
+
+test("BCR and payback", () => {
+  near(benefitCostRatio(20000, 5000), 4);
+  near(paybackMonths(20000, 7600), 4.56);
+  assert.equal(ratioText(benefitCostRatio(20000, 7600)), "2.63 to 1");
+  assert.equal(paybackText(paybackMonths(20000, 7600)), "4.6 months");
+  assert.equal(paybackText(paybackMonths(1000, 1000)), "12.0 months");
+  assert.equal(paybackText(paybackMonths(1000, 1100)), "Not within 12 months");
+  assert.equal(paybackMonths(0, 100), null);
+  assert.equal(benefitCostRatio(100, 0), null);
 });
 
 test("suggestions follow the input form's table", () => {

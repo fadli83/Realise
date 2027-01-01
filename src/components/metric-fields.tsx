@@ -14,7 +14,10 @@ export function MetricFields() {
     <div className="grid gap-5">
       <label className={L}>Category
         <select name="category" className="field font-normal" value={category} onChange={(e) => { setCategory(e.target.value); setPick("0"); }}>
-          {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          {CATEGORIES.filter(([k]) => k === "technical").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          <optgroup label="Non-technical">
+            {CATEGORIES.filter(([k]) => k !== "technical").map(([k, l]) => <option key={k} value={k}>{l.replace("Non-technical: ", "")}</option>)}
+          </optgroup>
         </select>
       </label>
       <label className={L}>Which result should move?

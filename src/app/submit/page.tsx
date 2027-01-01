@@ -42,7 +42,7 @@ export default async function SubmitPage({ searchParams }: PageProps<"/submit">)
               <label className={L}>When did you do it?<input type="date" name="doneOn" defaultValue={toInputDate(o?.doneOn ?? new Date())} className="field font-normal" /></label>
               <VoiceTextarea label="Where or for what work?" hint="Optional. It helps your superior picture it." name="context" id="context" defaultValue={o?.context} placeholder="e.g. Weekly site inspection, Block B" />
               <label className={L}>Evidence
-                <span className={H}>{o ? `Needed: ${o.behaviour.evidenceNeeded}` : "A link, a file name or a reference your superior can open."} Without evidence, no RM value is counted.</span>
+                <span className={H}>{o ? `Needed: ${o.behaviour.evidenceNeeded.replace(/\.$/, "")}.` : "A link, a file name or a reference your superior can open."} Without evidence, no RM value is counted.</span>
                 <input name="evidence" defaultValue={o?.evidence} className="field font-normal" placeholder="e.g. Shared drive, Inspection/2026/IR-014" />
               </label>
               <VoiceTextarea label="Did anything get in your way?" hint="Optional. Your superior and L&D can help remove it." name="barrier" id="barrier" defaultValue={o?.barrier} placeholder="e.g. I do not have access to the new folder" />

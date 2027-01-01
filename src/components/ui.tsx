@@ -54,7 +54,7 @@ export function StatusChip({ status, compliant }: { status: string; compliant?: 
 /** Skill > Advance > Expert, with where the person started and where they are. */
 export function LevelTrack({ before, now, target }: { before: number | null; now: number | null; target: number }) {
   const at = now ?? before;
-  const label = before == null ? "Starting level not recorded yet" : now == null ? `${before ? `Started at ${LEVELS[before]}` : "Not yet at Skill at the start"}, not reviewed yet` : `From ${LEVELS[before]} to ${LEVELS[now]}`;
+  const label = before == null ? "Starting level not recorded yet" : now == null ? `${before ? `Started at ${LEVELS[before]}` : "Not yet at Skill at the start"}, not reviewed yet` : now === before ? (now ? `Still at ${LEVELS[now]}` : LEVELS[0]) : `From ${LEVELS[before]} to ${LEVELS[now]}`;
   return (
     <div role="img" aria-label={`${label}. Target: ${LEVELS[target]}.`}>
       <div className="grid grid-cols-3 gap-1.5">

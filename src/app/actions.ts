@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { CATEGORIES, IMPACT_CLASSES, LEVELS, OTHER_FACTORS } from "@/lib/constants";
 import { inFuture, parseDate } from "@/lib/format";
 import { PICK_COOKIE, getPolicy, loadFull, summarise, visibleTo } from "@/lib/data";
-import { SESSION_COOKIE, homeFor, requireRole } from "@/lib/session";
+import { resetSample } from "@/lib/sample";
+import { becomeUser, endSession, homeFor, openGroup, requireRole } from "@/lib/session";
 
 export type FormState = { error: string | null; ok?: string };
 type Act = Promise<FormState>;
@@ -21,11 +22,30 @@ const int = (fd: FormData, k: string, lo: number, hi: number) => { const n = num
 const audit = (interventionId: string, byName: string, what: string, oldValue: string, newValue: string, reason = "") =>
   db.auditEvent.create({ data: { interventionId, byName, what, oldValue, newValue, reason } });
 
+export async function enterPassword(_: FormState, fd: FormData): Act {
+  const password = text(fd, "password", 200);
+  if (!password) return fail("Enter the password.");
+  await new Promise((r) => setTimeout(r, 600)); // slows down guessing
+  if (!(await openGroup(password))) return fail("That password is not right. Check capital letters and dashes.");
+  return done("");
+}
+
 export async function switchUser(userId: string) {
-  const user = await db.user.findUnique({ where: { id: userId } });
-  if (!user) return;
-  (await cookies()).set(SESSION_COOKIE, user.id, { path: "/", sameSite: "lax", httpOnly: true });
-  redirect(homeFor(user.role));
+  const user = await becomeUser(userId);
+  redirect(user ? homeFor(user.role) : "/who");
+}
+
+export async function signOut() {
+  await endSession();
+  redirect("/who");
+}
+
+/** Puts the two sample programmes back to their starting point. Programmes people created stay. */
+export async function resetDemo(_: FormState, fd: FormData): Act {
+  await requireRole("admin");
+  if (fd.get("sure") !== "on") return fail("Tick the box first.");
+  await resetSample(db);
+  return done("The sample programmes are back to their starting point.");
 }
 
 export async function chooseIntervention(id: string) {

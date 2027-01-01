@@ -74,6 +74,7 @@ model Intervention {
   realisedAmount    Float? // already seen in the accounts
   realisedRef       String    @default("")
 
+  isSample      Boolean       @default(false) // made-up demo data, replaced by "Reset the demo"
   createdAt     DateTime      @default(now())
   behaviours    Behaviour[]
   enrolments    Enrolment[]

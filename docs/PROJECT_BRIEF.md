@@ -38,14 +38,14 @@ Not yet at Skill, Skill, Advance, Expert. The superior records the level before 
 
 ## Not built yet
 
-- Real sign-in. Until then, roles are a demo switch and real data must stay out.
+- Individual accounts. Each group shares one demo password for now, so real data must stay out.
 - One central database on Cloudflare (next step).
 - Trend-line isolation, file uploads, reminders, gamification and links to other systems (Phase 2).
 
 ## Open decisions
 
 1. The wording of each level, and what proves it. The app uses draft wording.
-2. The course and people for the POC.
+2. The POC course is Problem Solving & Critical Thinking. Still open: the people, and its metric. The sample uses repeat problems a month, which is a suggestion.
 3. Whether training cost includes paid class time. The app shows both.
 4. Finance's standard RM rates, and whether Finance accepts freed-up time as money.
 5. The RM amount above which every claim is checked.

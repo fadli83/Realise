@@ -9,21 +9,23 @@ The main outcome is the **competency level**: Skill, then Advance, then Expert. 
 Requires Node 20+ and a Postgres database.
 
 ```bash
-cp .env.example .env     # then set DATABASE_URL
+cp .env.example .env     # then fill in every value
 npm run setup            # install, create tables, load sample data
 npm run dev              # http://localhost:3000
 npm test                 # checks the calculations
 ```
 
-`npm run db:reset` clears the 2.0 tables and loads the sample again. It does not delete people or version 1.0 records.
+`npm run db:reset` does the same as **Setup > Reset the demo**. It never deletes people, version 1.0 records or programmes that people created.
 
 ## Deploy to Netlify
 
-Set `DATABASE_URL` in Netlify, then deploy. Each deploy adds any missing tables and loads the sample only when no intervention exists. Version 1.0 tables and records are kept.
+Set `DATABASE_URL`, `DEMO_PASSWORD_USER`, `DEMO_PASSWORD_SUPERIOR`, `DEMO_PASSWORD_BUYER` and `SESSION_SECRET` in Netlify, then deploy. Each deploy adds any missing tables and loads the sample only when no intervention exists. Version 1.0 tables and records are kept.
 
 ## The six steps
 
-Tap your name in the top corner to switch role. There is **no sign-in yet**, so use made-up data only.
+Enter the demo password for your role, then tap your name. Employees, superiors, and L&D with sponsors each share one password. Enter all three to switch freely while presenting. Shared passwords do not prove who someone is, so use made-up data only.
+
+Before a presentation, L&D can open **Setup > Reset the demo** to put the sample programmes back to their starting point.
 
 | Step | Role (sample person) | Screen |
 |---|---|---|

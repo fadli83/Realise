@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { createPerson, savePolicy } from "@/app/actions";
+import { createPerson, resetDemo, savePolicy } from "@/app/actions";
 import { ROLE_NAME } from "@/lib/constants";
 import { getPolicy } from "@/lib/data";
 import { ActionForm } from "@/components/action-form";
@@ -28,6 +28,11 @@ export default async function SetupPage() {
           <ActionForm action={savePolicy} submit="Save rules">
             <label className={L}>Results picked at random (%)<input name="spotCheckPercent" type="number" min={0} max={100} defaultValue={policy.spotCheckPercent} className="field font-normal" /></label>
             <label className={L}>Always check a claim above (RM over 12 months)<input name="largeClaimAmount" type="number" min={0} step="any" defaultValue={policy.largeClaimAmount} className="field font-normal" /></label>
+          </ActionForm>
+        </Panel>
+        <Panel title="Reset the demo" intro="Use this before a presentation. Changes made to the two sample programmes are erased. Programmes you created, and people, stay." className="lg:col-start-2">
+          <ActionForm action={resetDemo} submit="Reset sample programmes" variant="btn-danger" pendingText="Resetting…" resetOnOk>
+            <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" name="sure" className="h-5 w-5 accent-[var(--teal)]" />Yes, erase changes to the samples</label>
           </ActionForm>
         </Panel>
       </div>

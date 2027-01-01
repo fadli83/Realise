@@ -1,10 +1,7 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentUser, homeFor, SESSION_COOKIE } from "@/lib/session";
+import { getCurrentUser, homeFor } from "@/lib/session";
 
-export default async function Home() {
-  const picked = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!picked) redirect("/who");
+export default async function Root() {
   const user = await getCurrentUser();
-  redirect(homeFor(user?.role ?? "employee"));
+  redirect(user ? homeFor(user.role) : "/who");
 }

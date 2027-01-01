@@ -45,7 +45,7 @@ const TABS: Record<string, Tab[]> = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const theme = (await cookies()).get("realise_theme")?.value === "dark" ? "dark" : "light";
-  const tabs = TABS[user?.role ?? "employee"] ?? [];
+  const tabs = user ? TABS[user.role] ?? [] : [];
   return (
     <html lang="en" data-theme={theme} className={`${inter.variable} antialiased`}>
       <body className="min-h-screen pb-[calc(4.75rem+env(safe-area-inset-bottom))] font-sans text-base leading-relaxed md:pb-0">
@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         {children}
         <footer className="wrap py-10 text-[13px] text-mut">
-          Realise 2.0. Demo with made-up data. Anyone can switch to any name, so do not enter real or sensitive information.
+          Realise 2.0. Demo with made-up data. Passwords are shared, so do not enter real or sensitive information.
         </footer>
         <BottomNav tabs={tabs} />
       </body>

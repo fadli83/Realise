@@ -1,6 +1,6 @@
 {
   "name": "realise",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -11,7 +11,8 @@
     "db:setup": "prisma db push && prisma db seed",
     "db:reset": "prisma db seed",
     "setup": "npm install && npm run db:setup",
-    "db:init": "prisma db push && tsx prisma/seed.ts --if-empty"
+    "db:init": "prisma db push && tsx prisma/seed.ts --if-empty",
+    "test": "tsx --test src/lib/calc.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

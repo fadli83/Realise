@@ -1,122 +1,51 @@
-# Realise — Project Brief
+# Realise 2.0: project brief
 
-## 1. Problem and goal
+Helping organisations turn learning investments into measurable workplace performance through targeted interventions and evidence-based evaluations. Realise is a diagnostic tool. People make the decisions.
 
-- **Current practice:** L&D runs a sampling study that correlates learning hours with individual performance ratings.
-- **Pain:** We cannot quantify the *realised benefit* of training, so we cannot justify the training budget and spend.
-- **Goal:** Justify the annual training budget and annual training spend with evidence.
-- **Scope:** On-the-job activities that relate to individual performance, expressed as a skill percentage on a range from "applied once" to "mastery".
-- **Pilot:** 5 employees, 1 month, 1 measurable work outcome per employee.
+## Roles
 
-The app separates three kinds of evidence:
-1. **Evidence of learning:** the employee gained or improved a capability (course completed, quiz score).
-2. **Evidence of application:** the employee used it at work (logged by the employee, verified by the manager).
-3. **Evidence of performance:** an observable work result improved (time saved against baseline, quality).
+| Role (stored as) | Does | Cannot |
+|---|---|---|
+| L&D Owner (`admin`) | Sets up interventions, plans tasks, spot-checks, corrects locked values | Answer for the superior, check a number they entered |
+| Employee (`employee`) | Sends what they applied, with evidence | Enter results or RM |
+| Superior (`manager`) | Verifies work, confirms the level, estimates the training share | See a submission before giving their own view |
+| Business Sponsor (`sponsor`) | Reviews the change, records Finance's validation | See interventions they are not linked to |
 
-It also records **other factors** that might explain the improvement (prior experience, manager support, change in work assignment, peer help, new tool or template), so the training effect is not overstated.
+Each intervention also names a **data owner**, a sponsor or someone in L&D, who enters the before and after values.
 
-## 2. Users and roles
+## Main outcome: competency level
 
-| Role | What they do |
-|---|---|
-| Employee | Sees their commitment and skill ladder; logs each on-the-job application with evidence |
-| Manager | Verifies or returns logs; records the skill level observed |
-| L&D admin | Sets up participants, courses, commitments and baselines; views the dashboard; exports data |
+Not yet at Skill, Skill, Advance, Expert. The superior records the level before (locked, from a record dated on or before the start) and now. A rise counts only if the person also has verified evidence of use at work.
 
-## 3. Skill scale (manager-verified)
+## Calculations (12 months, all in `src/lib/calc.ts`)
 
-| Level | Label | Meaning | Skill % |
-|---|---|---|---|
-| L0 | Not yet | No verified application | 0% |
-| L1 | Applied once | Applied at work once | 20% |
-| L2 | With guidance | Applied with guidance | 40% |
-| L3 | Independent | Applied independently, repeatedly | 60% |
-| L4 | Consistent | Consistent quality, little correction | 80% |
-| L5 | Mastery | Teaches others or improves the method | 100% |
+- **BAR** = verified and compliant ÷ planned tasks that are due or sent. Work logged without a plan stays out.
+- **BQS** = Σ behaviour weight × average verified quality (1 to 5 shown as 20 to 100%). Unavailable until every behaviour has a score.
+- **Comparison group**, when credible and complete: change in the trained group − change in the comparison group.
+- **Superior's estimate**, otherwise: change × training share × confidence.
+- **Worse results** show in full. They are never discounted or held back.
+- **RM value** = credited change × RM per unit per month × 12. A team-wide metric counts once.
+- **ROI** = (validated benefit − total cost) ÷ total cost, shown with and without paid class time. Every participant's cost counts.
+- Hypothetical, estimated, validated and realised values are always shown apart. Finance's validation lapses if the estimate changes.
 
-The current level of a commitment is the highest level among its **verified** logs.
+## Controls against inflated input
 
-## 4. Core flow
+1. **Split input.** Employees send activity only. The data owner enters results.
+2. **Locked start.** Before values and levels lock on saving. Only L&D can correct them, with a reason, and both values stay visible.
+3. **No evidence, no RM.** RM also needs a named record behind both values. An estimated starting value never supports RM.
+4. **Superior answers first.** They rate what they have seen before each submission opens, and lock the level, training share and confidence before the RM value shows. By the level review they have already read the individual submissions.
+5. **Spot-checks.** About 10% of results are picked at random on entry, plus every claim above RM10,000. Both settings can be changed. RM under an open check does not count.
 
-```
-L&D admin
-  └─ create participant → assign course → define 1 work outcome + baseline (minutes per task) → set 30-day window
-Employee
-  └─ completes course (evidence of learning)
-  └─ does the task at work → submits an application log
-        (what I did, date, minutes taken, evidence link, self-rated quality 1–5, other factors)
-        status = PENDING
-Manager
-  └─ reviews log → VERIFY (choose level L1–L5 + comment) → status = VERIFIED
-               or RETURN (comment required)            → status = RETURNED → employee edits and resubmits
-System
-  └─ recalculates skill level, minutes saved, realised benefit
-L&D dashboard
-  └─ average skill %, verified applications, hours saved, realised benefit, return on cost, other-factor counts
-  └─ CSV export for the pilot report
-```
+## Not built yet
 
-## 5. Data model
+- Real sign-in. Until then, roles are a demo switch and real data must stay out.
+- One central database on Cloudflare (next step).
+- Trend-line isolation, file uploads, reminders, gamification and links to other systems (Phase 2).
 
-- **User**: id, name, email, department, role (`employee` | `manager` | `admin`), managerId
-- **Course**: id, title, provider, hours, cost
-- **Commitment**: id, employeeId, courseId, workOutcome, baselineMinutes, startDate, endDate, courseCompletedAt, quizScore
-- **ApplicationLog**: id, commitmentId, date, description, minutesTaken, evidence, selfQuality (1–5), reflection, otherFactors (string[]), status (`pending` | `verified` | `returned`), verifiedLevel (1–5, null until verified), managerComment, verifiedBy, verifiedAt, createdAt
-- **Settings**: costRatePerHour (default 85), pocTrainingCost, currencySymbol (default `$`), expectedAppsPerYear (default 24)
+## Open decisions
 
-## 6. Calculations
-
-- `minutesSaved(log) = max(0, baselineMinutes − minutesTaken)`, verified logs only
-- `hoursSaved(commitment) = Σ minutesSaved / 60`
-- `realisedBenefit = Σ hoursSaved × costRatePerHour`
-- `returnOnCost % = (realisedBenefit − trainingCost) / trainingCost × 100`
-- **Annualised projection** = benefit per verified application × expected applications per person per year × participants. Always labelled as a projection, separate from realised benefit.
-- `skill % = currentLevel × 20`
-- Flag a commitment when ≥50% of its logs list "Prior experience", so L&D can discount it.
-
-## 7. Screens (English UI, mobile-first)
-
-1. **My progress** (employee home): course, work outcome, baseline, 5-step skill ladder with "You are here", the three evidence counters, days left, "+ Log a new application", recent logs with status chips, edit-and-resubmit for returned logs.
-2. **Log application** (form): fields from section 5, including a reflection (what went well, what to do differently); title "I used what I learned". Voice input: a mic button beside "What I did" and "Reflection" for dictation in Bahasa Melayu or English (browser speech recognition; Chrome, Edge, Safari).
-3. **Approvals** (manager queue): pending logs for the manager's own team only; level defaults to current + 1; comment; Verify / Return.
-4. **L&D insights**: KPI row (average skill, verified applications, realised benefit, return on training cost), per-participant level bars, other-factor counts, detail table, editable assumptions, projection, CSV export.
-5. **Admin panel** (black, gold and red): how much of the training cost has been recovered, KPIs (realised benefit, cost, return, % recovered, annual projection), cumulative benefit against cost with pace to day 30, cost recovered per participant against a break-even line, a needs-attention list (inactive 7+ days, prior-experience flag, returned logs, pending verifications), and a searchable, sortable participant table with ROI, status and expandable history.
-6. **Admin setup**: create, edit and delete users, courses and commitments (Phase 2).
-
-Reminder: if an employee has logged nothing for 7 days during the window, show a nudge on their home screen (email/Teams notification is Phase 2).
-
-## 8. Design
-
-Refined editorial: pure white ground, ink `#14161a`, deep teal `#0b5d63`, amber for pending, brick red for returned. Headings and key figures in Libre Caslon Text, body in Inter. Fine hairline rules, tabular figures, quiet cards, no heavy shadows. Light and dark themes.
-
-## 9. Phases
-
-**Phase 1: pilot app (built)**
-- Data model and seed data; role switcher instead of sign-in
-- Screens 1–4, calculations, CSV export; runs locally with `npm run dev`
-
-**Phase 2: pilot-ready**
-- Real sign-in (SSO, e.g. Microsoft Entra ID), admin setup screen
-- Teams/email reminders, audit trail of verifications
-- Deploy to an internal server or approved cloud
-
-**Phase 3: scale**
-- Multiple commitments per employee, link to performance ratings, cohort comparison (trained vs not trained), integration with existing L&D systems
-
-## 10. Phase 1 acceptance criteria
-
-- [x] Employee can submit a log; it shows as "Awaiting manager"
-- [x] Manager can verify with a level; the employee's ladder and % update immediately
-- [x] Manager can return a log with a comment; the employee can edit and resubmit
-- [x] Only verified logs count in the dashboard
-- [x] Changing the hourly rate or training cost updates the dashboard instantly
-- [x] CSV export contains every log with status, level, minutes saved and other factors
-- [x] Works on a 360px-wide phone screen
-
-## 11. Open questions for the team
-
-1. Which one measurable work outcome per participant?
-2. What hourly rate does Finance accept for time saved?
-3. Does the existing process or earlier study already capture any of these fields? (avoid duplication)
-4. Who verifies: direct manager only, or also a peer or subject-matter expert?
-5. Where may the app be hosted, and is SSO required for the pilot?
+1. The wording of each level, and what proves it. The app uses draft wording.
+2. The course and people for the POC.
+3. Whether training cost includes paid class time. The app shows both.
+4. Finance's standard RM rates, and whether Finance accepts freed-up time as money.
+5. The RM amount above which every claim is checked.

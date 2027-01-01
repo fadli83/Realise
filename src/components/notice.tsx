@@ -1,8 +1,5 @@
 const TEXT: Record<string, string> = {
-  submitted: "Done. Your manager will check it.",
-  resubmitted: "Sent again. Your manager will check it.",
-  verified: "Approved. Their progress is updated.",
-  returned: "Sent back with your note.",
+  submitted: "Sent. Your superior will check it.",
 };
 
 export function Notice({ code }: { code?: string | string[] }) {

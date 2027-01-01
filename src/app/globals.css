@@ -19,11 +19,6 @@
   --bad-soft: light-dark(#fdecea, #331a1e);
   --on-teal: #ffffff;
   --grad: linear-gradient(120deg, #b32ad6 0%, #6d38e8 48%, #2a62ea 100%);
-  --gold: light-dark(#6d38e8, #8b6cf0);
-  --gold-light: light-dark(#5524c4, #b9a6ff);
-  --gold-deep: light-dark(#c4b5fd, #5b3fd0);
-  --red: light-dark(#d92d20, #e0453d);
-  --red-light: light-dark(#b3261e, #ff7a70);
   --shadow: 0 10px 30px -14px rgba(70, 40, 160, .28), 0 2px 6px -2px rgba(40, 30, 100, .08);
 }
 
@@ -64,7 +59,7 @@ input, select, textarea, button { font-size: 16px; }
   .btn-outline { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-teal bg-transparent px-5 py-3 font-semibold text-teal no-underline hover:bg-teal-soft; }
   .btn-danger { @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-bad bg-transparent px-5 py-3 font-semibold text-bad hover:bg-bad-soft; }
   .field { @apply min-h-11 w-full rounded-xl border border-rule bg-bg px-3.5 py-2.5 focus:border-teal; }
-  .label { @apply grid gap-1.5 text-[15px] font-medium; }
+  .label { @apply grid content-start gap-1.5 text-[15px] font-medium; }
   .meter { @apply h-2 overflow-hidden rounded-full bg-teal-soft; }
   .meter > i { @apply block h-full rounded-full transition-[width] duration-500; background: var(--grad); }
   .hero { @apply relative overflow-hidden rounded-[24px] p-5 text-white sm:p-8; background: var(--grad); box-shadow: 0 18px 40px -20px rgba(80, 40, 200, .65); }
@@ -80,8 +75,7 @@ input, select, textarea, button { font-size: 16px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Admin panel: in night mode the page gets a soft violet and blue glow. Colours come from the shared tokens. */
-html[data-theme="dark"] .noir {
-  background: radial-gradient(1100px 520px at 88% -12%, rgba(109,56,232,.28) 0, transparent 60%), radial-gradient(800px 420px at -5% 0%, rgba(42,98,234,.18) 0, transparent 60%);
+@media print {
+  body { background: #fff; }
+  .card { box-shadow: none; break-inside: avoid; }
 }
-.noir svg text { font: 13px var(--font-inter), sans-serif; fill: var(--mut); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }

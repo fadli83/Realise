@@ -1,5 +1,6 @@
-// Realise — learning impact POC data model.
-// Postgres (Neon, Netlify DB, Supabase or local). Set DATABASE_URL.
+// Realise data model.
+// Kept portable on purpose (plain strings, numbers and dates; no enums, arrays or JSON columns),
+// so it runs on Postgres or SQLite-type databases. Set DATABASE_URL.
 
 generator client {
   provider = "prisma-client"
@@ -11,17 +12,201 @@ datasource db {
 }
 
 model User {
-  id          String       @id @default(cuid())
-  name        String
-  email       String       @unique
-  department  String
-  role        String // "employee" | "manager" | "admin"
-  managerId   String?
-  manager     User?        @relation("Team", fields: [managerId], references: [id])
-  reports     User[]       @relation("Team")
+  id         String  @id @default(cuid())
+  name       String
+  email      String  @unique
+  department String
+  // "employee" | "manager" (Superior) | "admin" (L&D Owner) | "sponsor" (Business Sponsor)
+  role       String
+  managerId  String?
+  manager    User?   @relation("Team", fields: [managerId], references: [id])
+  reports    User[]  @relation("Team")
+
+  enrolments Enrolment[]
+  owns       Intervention[] @relation("Owner")
+  sponsors   Intervention[] @relation("Sponsor")
+  dataFor    Intervention[] @relation("DataOwner")
+
   commitments Commitment[]
   verified    ApplicationLog[] @relation("VerifiedBy")
 }
+
+/// One training programme and the business problem it should move.
+model Intervention {
+  id              String   @id @default(cuid())
+  title           String
+  provider        String   @default("")
+  category        String // "technical" | "functional" | "leadership"
+  businessProblem String
+  targetLevel     Int // 1 Skill, 2 Advance, 3 Expert
+  ownerId         String
+  owner           User     @relation("Owner", fields: [ownerId], references: [id])
+  sponsorId       String
+  sponsor         User     @relation("Sponsor", fields: [sponsorId], references: [id])
+  dataOwnerId     String // supplies the metric values; never a participant
+  dataOwner       User     @relation("DataOwner", fields: [dataOwnerId], references: [id])
+  startDate       DateTime
+  reviewDate      DateTime
+
+  metricName    String
+  metricUnit    String
+  lowerIsBetter Boolean @default(true)
+  metricScope   String  @default("person") // "person" = one value each, "team" = one shared value
+  metricTarget  Float?
+
+  costPerPerson     Float
+  paidTimePerPerson Float  @default(0) // paid time in class, kept separate so ROI can be shown both ways
+  unitValue         Float? // RM per unit per month; null = intangible
+  unitValueBasis    String @default("")
+
+  comparisonCredible Boolean @default(false)
+  comparisonReason   String  @default("")
+  assumptions        String  @default("")
+  limitations        String  @default("")
+
+  impactClass       String    @default("") // see IMPACT_CLASSES
+  impactNote        String    @default("")
+  validatedAmount   Float? // RM for 12 months, accepted by Finance
+  validatedEstimate Float? // the estimate Finance was shown; validation lapses if it changes
+  validatedRef      String    @default("")
+  validatedByName   String    @default("") // person in Finance
+  validatedAt       DateTime?
+  realisedAmount    Float? // already seen in the accounts
+  realisedRef       String    @default("")
+
+  createdAt     DateTime      @default(now())
+  behaviours    Behaviour[]
+  enrolments    Enrolment[]
+  opportunities Opportunity[]
+  metricValues  MetricValue[]
+  events        AuditEvent[]
+}
+
+model Behaviour {
+  id             String        @id @default(cuid())
+  interventionId String
+  intervention   Intervention  @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  name           String
+  success        String // what good looks like
+  evidenceNeeded String
+  weight         Int // all weights in an intervention total 100
+  opportunities  Opportunity[]
+}
+
+/// One participant in one intervention, with the superior's level judgements.
+model Enrolment {
+  id             String       @id @default(cuid())
+  interventionId String
+  intervention   Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+
+  levelBefore         Int? // 0 not yet at Skill, 1 Skill, 2 Advance, 3 Expert
+  levelBeforeSource   String    @default("")
+  levelBeforeDate     DateTime?
+  levelBeforeLockedAt DateTime?
+
+  levelNow       Int?
+  levelNowNote   String    @default("")
+  otherFactors   String    @default("[]") // JSON array of strings
+  trainingShare  Int? // 0-100
+  confidence     Int? // 0-100
+  reviewLockedAt DateTime?
+
+  opportunities Opportunity[]
+  metricValue   MetricValue?
+
+  @@unique([interventionId, userId])
+}
+
+/// A chance to use a behaviour at work, and what the participant sent for it.
+model Opportunity {
+  id             String       @id @default(cuid())
+  interventionId String
+  intervention   Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  enrolmentId    String
+  enrolment      Enrolment    @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  behaviourId    String
+  behaviour      Behaviour    @relation(fields: [behaviourId], references: [id])
+  dueDate        DateTime
+  planned        Boolean      @default(true) // false = logged by the participant without a plan; left out of BAR
+  // "planned" | "submitted" | "revision" | "verified" | "rejected" | "not_eligible"
+  status         String       @default("planned")
+
+  doneOn      DateTime?
+  description String    @default("")
+  context     String    @default("")
+  evidence    String    @default("")
+  barrier     String    @default("")
+  submittedAt DateTime?
+
+  // Superior's own view, saved before the submission opens. 0 = has not seen it.
+  blindRating Int?
+  blindAt     DateTime?
+  compliant   Boolean?
+  quality     Int? // 1-5
+  feedback    String    @default("")
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+/// Before and after values of the metric, entered by the data owner.
+model MetricValue {
+  id             String       @id @default(cuid())
+  interventionId String
+  intervention   Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  kind           String // "person" | "team" | "comparison"
+  enrolmentId    String?      @unique
+  enrolment      Enrolment?   @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  slot           String // enrolment id, "team" or "comparison": one row per slot
+
+  beforeValue      Float
+  beforeSource     String   @default("")
+  beforeDate       DateTime
+  beforeIsEstimate Boolean  @default(false)
+  beforeLockedAt   DateTime @default(now())
+
+  afterValue    Float?
+  afterSource   String    @default("")
+  afterDate     DateTime?
+  afterLockedAt DateTime?
+  afterById     String?
+
+  checkStatus   String    @default("") // "" | "open" | "passed" | "failed"
+  checkReason   String    @default("") // "random" | "large" | "corrected" | "manual"
+  checkNote     String    @default("")
+  checkedAmount Float? // RM amount that passed; a bigger amount needs a new check
+  checkedByName String    @default("")
+  checkedAt     DateTime?
+
+  @@unique([interventionId, slot])
+}
+
+/// Every correction to a locked value and every money change, with old and new values.
+model AuditEvent {
+  id             String       @id @default(cuid())
+  interventionId String
+  intervention   Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
+  what           String
+  oldValue       String       @default("")
+  newValue       String       @default("")
+  reason         String       @default("")
+  byName         String
+  at             DateTime     @default(now())
+}
+
+model Policy {
+  id               Int    @id @default(1)
+  currency         String @default("RM")
+  spotCheckPercent Int    @default(10)
+  largeClaimAmount Float  @default(10000) // RM for 12 months, per record
+}
+
+// ---------------------------------------------------------------------------
+// Tables of the first version. The app no longer reads them. They stay here so
+// that `prisma db push` on an existing database does not drop old records.
+// A brand-new database does not need them.
+// ---------------------------------------------------------------------------
 
 model Course {
   id          String       @id @default(cuid())

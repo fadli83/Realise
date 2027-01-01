@@ -3,9 +3,10 @@ import { getCurrentUser } from "@/lib/session";
 import { switchUser } from "@/app/actions";
 
 const GROUPS = [
-  ["employee", "I’m an employee", "See my progress and add what I did at work"],
-  ["manager", "I’m a manager", "Check what my team members did"],
-  ["admin", "I’m in L&D", "See the results and set up the pilot"],
+  ["employee", "Employee", "Use one agreed behaviour at work, and send what you did with evidence"],
+  ["manager", "Superior", "Check the evidence, give feedback and confirm each person’s level"],
+  ["admin", "L&D Owner", "Set up the intervention, plan the work and check the records"],
+  ["sponsor", "Business Sponsor", "Review what changed for the business and record Finance’s validation"],
 ] as const;
 
 export default async function WhoPage() {
@@ -15,8 +16,8 @@ export default async function WhoPage() {
   ]);
   return (
     <main className="wrap py-8 sm:py-14">
-      <h1 className="text-[clamp(32px,5vw,48px)]">Who are you?</h1>
-      <p className="mt-2 max-w-xl text-mut">Tap your name to start. This demo has no password yet.</p>
+      <h1 className="text-[clamp(32px,5vw,48px)]">Choose your role</h1>
+      <p className="mt-2 max-w-xl text-mut">Tap a name to start. This demo has no password, and all data is made up.</p>
       <div className="mt-8 grid gap-9">
         {GROUPS.map(([role, title, sub]) => (
           <section key={role}>

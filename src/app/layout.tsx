@@ -5,27 +5,40 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser, homeFor } from "@/lib/session";
 import { BottomNav, TopNav, type Tab } from "@/components/nav-tabs";
+import { ROLE_NAME } from "@/lib/constants";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Realise · Learning impact",
-  description: "Evidence that training is used at work, and what it is worth.",
+  title: "Realise 2.0 · Learning impact",
+  description: "Did people apply what they learned, what changed at work, and what is it worth?",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#6d38e8" };
 
+const RESULTS: Tab[] = [
+  { href: "/impact", label: "Isolation", icon: "scale" },
+  { href: "/value", label: "Value", icon: "coin" },
+];
 const TABS: Record<string, Tab[]> = {
   employee: [
-    { href: "/progress", label: "Home", icon: "home" },
-    { href: "/log/new", label: "Add", icon: "plus" },
+    { href: "/home", label: "Home", icon: "home" },
+    { href: "/submit", label: "Add", icon: "plus" },
   ],
-  manager: [{ href: "/approvals", label: "To review", icon: "check" }],
+  manager: [
+    { href: "/review", label: "To review", icon: "check" },
+    { href: "/my-team", label: "My team", icon: "people" },
+  ],
+  sponsor: [{ href: "/overview", label: "Overview", icon: "chart" }, ...RESULTS, { href: "/reports", label: "Reports", icon: "doc" }],
   admin: [
-    { href: "/admin", label: "Results", icon: "chart" },
-    { href: "/insights", label: "Reports", icon: "doc" },
-    { href: "/admin/setup", label: "Setup", icon: "people" },
+    { href: "/overview", label: "Overview", icon: "chart" },
+    { href: "/interventions", label: "Plan", icon: "layers" },
+    { href: "/tracking", label: "Tracking", icon: "check" },
+    ...RESULTS,
+    { href: "/checks", label: "Checks", icon: "shield" },
+    { href: "/reports", label: "Reports", icon: "doc" },
+    { href: "/setup", label: "Setup", icon: "people" },
   ],
 };
 
@@ -36,7 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme={theme} className={`${inter.variable} antialiased`}>
       <body className="min-h-screen pb-[calc(4.75rem+env(safe-area-inset-bottom))] font-sans text-base leading-relaxed md:pb-0">
-        <header className="sticky top-0 z-10 border-b border-rule bg-bg/90 shadow-[0_1px_0_rgba(80,60,160,.04)] backdrop-blur">
+        <header className="print:hidden sticky top-0 z-10 border-b border-rule bg-bg/90 shadow-[0_1px_0_rgba(80,60,160,.04)] backdrop-blur">
           <div className="wrap flex items-center gap-x-5 py-2.5">
             <Link href={user ? homeFor(user.role) : "/who"} className="flex items-center gap-2.5 text-[19px] font-extrabold uppercase tracking-[0.04em] text-ink no-underline">
               <Logo />
@@ -52,7 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   {user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
                 </span>
                 <span className="font-medium">{user.name.split(" ")[0]}</span>
-                <span className="text-mut">· Switch</span>
+                <span className="hidden text-mut lg:inline">{ROLE_NAME[user.role]} ·</span><span className="text-mut">Switch</span>
               </Link>
             )}
             </div>
@@ -60,7 +73,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         {children}
         <footer className="wrap py-10 text-[13px] text-mut">
-          Realise pilot. Choosing a name stands in for sign-in until company login is added.
+          Realise 2.0. Demo with made-up data. Anyone can switch to any name, so do not enter real or sensitive information.
         </footer>
         <BottomNav tabs={tabs} />
       </body>

@@ -1,35 +1,65 @@
-// Plain-language names for the five skill steps (0 = nothing approved yet).
-export const LEVELS = ["Not started", "Tried once", "With help", "On my own", "Every time", "Teaches others"] as const;
+export type Role = "employee" | "manager" | "admin" | "sponsor";
 
+// Stored role -> name shown on screen (names follow the Quick Start Playbook).
+export const ROLE_NAME: Record<string, string> = {
+  admin: "L&D Owner",
+  employee: "Employee",
+  manager: "Superior",
+  sponsor: "Business Sponsor",
+};
+
+// Competency levels, the main outcome. 0 = has not reached Skill yet.
+export const LEVELS = ["Not yet at Skill", "Skill", "Advance", "Expert"] as const;
 export const LEVEL_MEANING = [
-  "Nothing approved yet",
-  "Used it at work one time",
-  "Used it at work, with someone helping",
-  "Does it alone, more than once",
-  "Does it well every time, few corrections",
-  "Can teach others or improve how it is done",
+  "Has been trained, but cannot do it alone at work yet",
+  "Does routine work alone, to the agreed standard",
+  "Handles new or difficult cases, and helps others",
+  "Sets the standard, teaches others and improves how it is done",
+] as const;
+
+export const CATEGORIES = [
+  ["technical", "Technical"],
+  ["functional", "Non-technical: Functional"],
+  ["leadership", "Non-technical: Leadership"],
+] as const;
+export const categoryLabel = (k: string) => CATEGORIES.find(([c]) => c === k)?.[1] ?? k;
+
+// Starter metrics for each category, so nobody has to invent one.
+export const METRICS = [
+  { category: "technical", name: "Unplanned downtime", unit: "hours a month", lower: true, source: "Maintenance system" },
+  { category: "technical", name: "Rework or defects", unit: "cases a month", lower: true, source: "Quality records" },
+  { category: "functional", name: "Time on a recurring task", unit: "hours a month", lower: true, source: "Time log or dated samples of work" },
+  { category: "functional", name: "Errors", unit: "cases a month", lower: true, source: "Returned or corrected work" },
+  { category: "leadership", name: "Team absence", unit: "days a month", lower: true, source: "HR records, team total only" },
+  { category: "leadership", name: "Engagement or 360 score", unit: "points", lower: false, source: "Existing team survey" },
 ] as const;
 
 export const OTHER_FACTORS = [
+  "New tool or template",
+  "Extra staff",
+  "Less work",
   "Prior experience",
   "Manager support",
-  "Change in work assignment",
   "Peer help",
-  "New tool or template",
+  "Other",
 ] as const;
-
-export const PRIOR_EXPERIENCE = OTHER_FACTORS[0];
 
 export const QUALITY = [
   "",
-  "Needed lots of help",
-  "Rough, but usable",
-  "Good enough to use",
-  "Good, only small fixes",
-  "Perfect, accepted as is",
+  "Far below the standard",
+  "Below the standard",
+  "Meets most of it",
+  "Meets the standard",
+  "Above the standard",
 ] as const;
 
-export type Role = "employee" | "manager" | "admin";
-export type LogStatus = "pending" | "verified" | "returned";
+export const IMPACT_CLASSES = [
+  ["financial", "Saves or earns money", "Shows up as lower cost or higher income"],
+  ["capacity", "Frees up time", "Goes into ROI only if Finance accepts the time as money"],
+  ["avoidance", "Avoids a cost", "A cost that would have happened did not"],
+  ["intangible", "Cannot be put in RM", "Reported in words, never in the ROI"],
+  ["none", "No clear change yet", "Nothing to claim at this point"],
+] as const;
+export const impactLabel = (k: string) => IMPACT_CLASSES.find(([c]) => c === k)?.[1] ?? "Not classified yet";
 
-export const NUDGE_DAYS = 7;
+export const MONTHS = 12;
